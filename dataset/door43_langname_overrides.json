@@ -1,0 +1,8 @@
+{
+ "my": {
+  "ln": "မြန်မာစာ",
+  "was": "ျမန္မာစာ",
+  "reason": "Door43 lists the native name in Zawgyi encoding (medial ra written U+103B, asat written U+1039); this is the same name in Unicode.",
+  "added": "2026-12-11"
+ }
+}
