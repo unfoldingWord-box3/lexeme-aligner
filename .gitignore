@@ -138,3 +138,4 @@ publish/gram-struct/
 
 # alignment-conventions: rebuilt from config/llm_conventions (+ versions/, measured/) by `python -m lexeme_aligner.conventions --build`
 publish/alignment-conventions/[a-z]*/
+/.idea/
