@@ -3339,6 +3339,11 @@
     "license_url": "http://dbs.org",
     "provider": "4.dbt.io (Digital Bible Platform / Bible Brain)"
   },
+  "fin38cb": {
+    "edition": "FIN38CB",
+    "license_url": "https://evl.fi/frontpage",
+    "provider": "4.dbt.io (Digital Bible Platform / Bible Brain)"
+  },
   "fin_bib": {
     "edition": "fin_bib",
     "license_url": "https://ebible.org/Scriptures/details.php?id=fin",
@@ -3778,6 +3783,11 @@
     "edition": "GQRWBT",
     "license_url": "https://www.wycliffe.org/",
     "provider": "4.dbt.io (Digital Bible Platform / Bible Brain)"
+  },
+  "grc_bre": {
+    "edition": "grc_bre",
+    "license_url": "https://ebible.org/Scriptures/details.php?id=grcbrent",
+    "provider": "bible.helloao.org"
   },
   "grevamvas": {
     "edition": "GreVamvas",
@@ -9494,6 +9504,11 @@
     "license_url": "https://ebible.org/Scriptures/details.php?id=row",
     "provider": "bible.helloao.org"
   },
+  "rpt": {
+    "edition": "RPT",
+    "license_url": "https://cdn.bibel.wiki/openbible/rei/RPT/_meta.json",
+    "provider": "cdn.bibel.wiki/openbible"
+  },
   "rro": {
     "edition": "rro_C01",
     "license_url": "https://cdn.bibel.wiki/pkf/rro/app-config.json",
@@ -10109,6 +10124,11 @@
     "license_url": "https://ebible.org/Scriptures/details.php?id=spavbl",
     "provider": "bible.helloao.org"
   },
+  "spabda": {
+    "edition": "SPABDA",
+    "license_url": "http://www.lacasadelabiblia.es/",
+    "provider": "4.dbt.io (Digital Bible Platform / Bible Brain)"
+  },
   "spaerv": {
     "edition": "SPAERV",
     "license_url": null,
@@ -10367,7 +10387,8 @@
   "swh_swa": {
     "edition": "swh_swa",
     "license_url": "https://ebible.org/Scriptures/details.php?id=swh1850",
-    "provider": "bible.helloao.org"
+    "provider": "bible.helloao.org",
+    "text": "Biblia Habari Njema (Bible Societies of Tanzania and Kenya, 1995, 2001)"
   },
   "swh_ulb": {
     "edition": "swh_ulb",
@@ -11909,6 +11930,11 @@
     "license_url": "https://cdn.bibel.wiki/pkf/wuv/app-config.json",
     "provider": "cdn.bibel.wiki"
   },
+  "wve": {
+    "edition": "WVE",
+    "license_url": "https://cdn.bibel.wiki/openbible/vaa/WVE/_meta.json",
+    "provider": "cdn.bibel.wiki/openbible"
+  },
   "wwawyi": {
     "edition": "WWAWYI",
     "license_url": "https://www.wycliffe.org/",
@@ -12768,10 +12794,5 @@
     "edition": "ZZAWBT",
     "license_url": null,
     "provider": "4.dbt.io (Digital Bible Platform / Bible Brain)"
-  },
-  "grc_bre": {
-    "edition": "grc_bre",
-    "license_url": "https://ebible.org/Scriptures/details.php?id=grcbrent",
-    "provider": "bible.helloao.org"
   }
 }

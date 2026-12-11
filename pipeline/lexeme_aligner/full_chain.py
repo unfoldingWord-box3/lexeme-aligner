@@ -19,10 +19,14 @@ edition-discovery logic, no risk of drift between the two.
                                           session) and why it's narrowly gated, not a blind rule
   5. gapfill                             fills eflomal+gloss(+spanext) coverage gaps
   5b. residual align                     2nd eflomal pass on the remainder -> compact's opt-in layer
+  5d. function-word window rule          function_rule.py: settles function-word links between the content links (free; wins where
+                                          it differs from the chain, an agreement vote where it does not); --no-function-rule skips it
   6. export (final)                      re-aggregates eflomal+gloss+spanext+gapfill -> same partition
   7. aligned_mwe                         multi-word expressions (EVERY edition pooled, rows tagged by base_text)
   8. senses_attested                     OT/Hebrew sense attestation keyed on UBS sense ids (degrades to a no-op off-OT); the legacy BHSA-numbered scheme is retired
-  9. compact-alignments                  per-book, content-addressed (one run per EDITION, all of them) —
+  9. compact-alignments                  ONLY with --compact or --no-source-parts (owner 2026-12-03: frozen, not rebuilt;
+                                          part-alignments (9d) is the per-edition output and edition_registry the edition list)
+                                          per-book, content-addressed (one run per EDITION, all of them) —
                                           MAIN array includes spanext (compact_align.py's _resolve()
                                           fixed 2026-09-23 to let it win unconditionally, never
                                           relitigated by the eflomal/gloss contest rule)
@@ -57,6 +61,7 @@ from lexeme_aligner.onboard import _EDITIONS_CONFIG, _EXCLUSIONS, _tag, allowed_
 # position it touches unconditionally regardless of list order (fixed 2026-09-23), but listing it first
 # here keeps this one constant honest about priority for anything that DOES read it positionally.
 _METHODS = "spanext,eflomal,gloss,gapfill"
+_RESOLVE_METHODS = _METHODS + ",fnrule"      # compact / part-alignments resolution: + function_rule.py's placements (function tokens only)
 PART_ALIGNMENTS_ROOT = Path("publish/part-alignments")
 
 
@@ -101,6 +106,12 @@ def main() -> int:
     ap.add_argument("--from-fold", action="store_true",
                     help="with --source-parts: reuse the parts run already in PARTS_OUT (no ingest, no alignment) and start at step 5c "
                          "(fold), e.g. after a change to the fold, part-alignments or compact")
+    ap.add_argument("--compact", action="store_true",
+                    help="also rebuild compact-alignments (step 9). Off by default since 2026-12-03 (owner: compact is frozen and is not "
+                         "rebuilt by the batches; part-alignments is the per-edition output). Always on with --no-source-parts, where "
+                         "compact is the only per-edition output.")
+    ap.add_argument("--no-function-rule", action="store_true",
+                    help="skip step 5d (function_rule.py, the free function-word window rule)")
     ap.add_argument("--no-ledger", action="store_true",
                     help="do not write this language's pipeline_decisions entry at the end (default: write it)")
     ap.add_argument("--clean-out", action="store_true",
@@ -188,7 +199,7 @@ def main() -> int:
     part_tags = {tag: pinned for tag in run_tags if (pinned := target_parts.for_edition(tag))}
     for tag, (analysis, entry) in ([] if args.from_fold else list(part_tags.items())):
         view, vout = target_parts.VIEW_ROOT / tag / "usj", target_parts.VIEW_ROOT / tag / "out"
-        target_parts.write_view(usj_dirs[tag], view, target_parts.load_parts(analysis, entry.get("min_p_split", 0.9)))
+        target_parts.write_view(usj_dirs[tag], view, target_parts.load_parts(analysis, entry.get("min_p_split", 0.9), entry.get("link")))
         venv = dict(penv, ALIGNER_OUT=str(vout.resolve()))       # on source parts: parts spine + word spine (hybrid), as every edition
         common = ("--iso", tag, "--publish-iso", args.iso, "--usj-dir", view, "--out", vout)
         lex_root = target_parts.VIEW_ROOT / tag / "priors"
@@ -208,6 +219,8 @@ def main() -> int:
             _run("span_extension", *common, scope_flag, "--methods", "eflomal,gloss", env=venv, soft=True)
             _run("gapfill", *common, scope_flag, "--methods", "eflomal,gloss,spanext", env=venv, soft=True)
             _run("residual_align", *common, scope_flag, "--methods", "eflomal,gloss,spanext", env=venv, soft=True)
+            if not args.no_function_rule:
+                _run("function_rule", *common, scope_flag, "--methods", _METHODS, env=venv, soft=True)
             # target parts -> the edition's own tokens; on source parts into PARTS_OUT (source positions stay parts-spine positions), where
             # the source fold (step 5c) and part-alignments read it like any edition's: Greek part -> Hebrew part, both first-class
             tdest = PARTS_OUT if args.source_parts else OUT
@@ -256,6 +269,13 @@ def main() -> int:
         _run("residual_align", "--iso", tag, "--publish-iso", args.iso, "--usj-dir", usj_dirs[tag],
              scope_flag, "--methods", "eflomal,gloss,spanext", env=penv, soft=True)
 
+    # step 5d: function-word window rule (function_rule.py; after bible-song-builder's rule, lists learned from the edition's own links).
+    # On source parts it runs in PARTS_OUT on the parts spine (penv), so part-alignments get it and parts_fold carries it to the word view.
+    if not args.no_function_rule:
+        for tag in align_tags:
+            _run("function_rule", "--iso", tag, "--publish-iso", args.iso, "--usj-dir", usj_dirs[tag], scope_flag,
+                 "--methods", _METHODS, env=penv, soft=True)
+
     # step 5c (source parts): the word view of the parts run -> OUT, where steps 6-9 read (parts_fold: a word = its carrying part's link
     # plus its other parts' links no other word claims). Not soft: without it OUT would keep a previous run's files.
     if args.source_parts:
@@ -298,17 +318,22 @@ def main() -> int:
     # step 9 on source parts: part-alignments FIRST (part_alignments.py, from the parts run's own files, keyed by word-parts ids; local
     # write), then compact = its fold (compact_align --from-parts -> pa_fold; owner 2026-11-23). If part-alignments fails, compact resolves
     # the folded word view in OUT as before, with a warning.
+    # Since 2026-12-03 (owner) compact runs only with --compact or on the word route (--no-source-parts): it is frozen and no reader
+    # needs it (the edition list is edition_registry, read from the part-alignments manifest).
     pa_ok = set()
     if args.source_parts:
         for tag in fold_tags:
             if _run("part_alignments", "--iso", tag, "--publish-iso", args.iso, "--usj-dir", usj_dirs[tag], "--out-dir", PARTS_OUT,
-                    "--dest", PART_ALIGNMENTS_ROOT, env=penv, soft=True):
+                    "--dest", PART_ALIGNMENTS_ROOT, "--methods", _RESOLVE_METHODS,
+                    *(() if tag in stat_tags else ("--not-in-statistics-pool",)), env=penv, soft=True):
                 pa_ok.add(tag)
             else:
-                print(f"[full_chain] WARNING: {tag}: part-alignments failed — compact from the word view", file=sys.stderr)
-    for tag in run_tags:
+                print(f"[full_chain] WARNING: {tag}: part-alignments failed"
+                      f"{' — compact from the word view' if args.compact else ' (compact is off: no per-edition output; --compact builds it from the word view)'}",
+                      file=sys.stderr)
+    for tag in (run_tags if args.compact or not args.source_parts else []):    # owner 2026-12-03: compact is frozen, not rebuilt
         _run("compact_align", "--iso", tag, "--publish-iso", args.iso, "--usj-dir", usj_dirs[tag],
-             "--methods", _METHODS, *(() if tag in stat_tags else ("--not-in-statistics-pool",)),
+             "--methods", _RESOLVE_METHODS, *(() if tag in stat_tags else ("--not-in-statistics-pool",)),
              *(("--from-parts", PART_ALIGNMENTS_ROOT) if tag in pa_ok else ()), env=env, soft=True)
 
     # step 9a: full alignments (fullalign_build.py) — one layer per published gold source (publish/full-alignments-manual[-sa]). The

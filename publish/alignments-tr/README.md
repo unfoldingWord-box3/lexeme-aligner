@@ -24,7 +24,7 @@ TR spine's own word ids (`grc-tr:MAT:1` …), not by the Nestle 1904 ordinals of
 
 ## The Greek side: pin it
 
-The TR word ids are running numbers made by the spine's build (bcv-commons/bcv-query, `shoresh/macula/build_tr_spine.py`, source
+The TR word ids are running numbers made by the spine's build (bcv-commons/geza, formerly bcv-query, `datasets/macula/build_tr_spine.py`, source
 github.com/byztxt/greektext-textus-receptus, public domain). They are not ids from the source text: if the spine is rebuilt they
 may shift. `manifest.json` → `spine.spine_content_sha256` names the spine every link points into
 (`25c5258651578d593e761653e5a7a9dfa3410cbd17789500040b7834d4ebd3e1`, 140,856 words). Check it before use.
@@ -60,7 +60,7 @@ its pointed form looked up among the word forms of the MACULA Hebrew OT, and the
 [bcv-commons/hebrew-nt-analysis](https://huggingface.co/datasets/bcv-commons/hebrew-nt-analysis) (`v0.1`; tagger words only when
 `p_split` ≥ 0.9). The lexemes are then linked to their Greek Strong's numbers through the Septuagint (bcv-commons prior-pack,
 `lxx_greek`). `manifest.json` names the analysis file and its sha256. Everything else stays unlinked: links in only 3–4 runs were right about 14/25 (content) and 16/25
-(function word) times. Code: `lexeme_aligner.tr_align` (github.com/bcv-commons/lexeme-aligner).
+(function word) times. Code: `lexeme_aligner.tr_align` (github.com/bcv-commons/anaf).
 
 ## License
 

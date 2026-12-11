@@ -30,8 +30,10 @@ Two artifacts:
 from __future__ import annotations
 
 import argparse
+import collections
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -88,9 +90,15 @@ def _merge_tier(mode: str, p: dict) -> str:
 #   e/E = eflomal at score 0.6 / 0.9      g/G = gloss weak (head,fuzzy,prefix,multi) / strong (exact,stem)
 #   f   = gapfill (already gated to the strong/name priors)      r = residual (opt-in layer)
 #   x   = spanext (opt-in layer, like residual — see LAYER_METHODS/build_layer's docstring for why)
+#   w   = function_rule (function tokens only; written only where it differs from the chain, else the chain's char + one more `conf`)
 _METHOD_CHAR = {"eflomal": "e", "gloss": "g", "gapfill": "f", "residual": "r", "stat": "s", "llm": "l",
-               "spanext": "x"}
+               "spanext": "x", "fnrule": "w"}
 SIDECAR_CHANNELS = ("method", "conf", "contested", "bonus", "rule", "rend", "parts")
+# "fn" (2026-11-29, make-tanakh-research's request) — sparse, srcOrd:a|d|f, the function-word window rule's (function_rule.py) verdict
+# on a linked unit: a = it gave the same link as the chain (the chain's pair kept), d = it gave a different link and won (the chain's is
+# in `contested`), f = it linked a unit the chain left unlinked. Written by build_compact into `side`, published in part-alignments
+# only (compact is frozen: its meta files keep the seven channels above).
+FN_CHANNEL = "fn"
 # "parts" (2026-10-28) — sparse, srcOrd:tok.part[,tok.part ...], for an edition aligned by PARTS (target_parts.py): which part of
 # each linked token the source word went to, numbered as the edition's pinned part analysis numbers them (manifest `parts`). A
 # token linked whole is written bare (`tok`). Only entries where at least one token is linked through a part are listed.
@@ -327,20 +335,107 @@ def rend_id(rend_ids: dict[str, dict[str, int]], lexeme: str, raw_toks: list[str
     return ids.setdefault(surface, len(ids) + 1)
 
 
-def write_verse_map(heb, scheme: str, index_root: Path, nt_variants=(), ot_variants=()) -> Path:
+PAIRS_CHANNEL = "pairs"      # part-alignments only (2026-12-02): dense like `rend`, one integer per aligned entry
+LEXN_CHANNEL = "lexn"        # part-alignments only (2026-12-03, owner): beside `pairs`, the lexeme's aligned entries in the build
+DOM_CHANNEL = "dom"          # part-alignments only (2026-12-03, owner): 1 = the entry's pair is its lexeme's dominant pair
+PAIR_TRUST_DEFAULT = {"min_links": 2, "min_share": 0.5}   # dominant = links >= min_links and share >= min_share; a family file's
+                                                          # `pair_trust` (config/split_families/<family>.json) overrides it
+
+
+CONCEPTS_ENV = "ALIGNER_PAIR_CONCEPTS"   # local trial (2026-12-03, make-tanakh-research's pair_trust_concept_v1): a parquet with
+                                         # part_id + concept (bcv-query's NT concept labels); unset = lexeme keys as published
+
+
+def load_concepts(path: str | None = None) -> dict[str, str]:
+    """part_id -> concept from $ALIGNER_PAIR_CONCEPTS (or `path`); {} when unset. Only for the trust keys (pairs / lexn / dom)."""
+    path = path or os.environ.get(CONCEPTS_ENV)
+    if not path:
+        return {}
+    import pyarrow.parquet as pq
+    return {r["part_id"]: r["concept"] for r in pq.read_table(path, columns=["part_id", "concept"]).to_pylist() if r["concept"]}
+
+
+def trust_lexeme(lexeme: str, keys: list[str] | None, concepts: dict[str, str]) -> str:
+    """The source side of a pair for pairs / lexn / dom: the lexeme, or `lexeme#concept` where one of the unit's part ids carries a
+    concept label (a contested lemma's renderings split by concept instead of looking like scatter)."""
+    for k in keys or ():
+        c = concepts.get(k)
+        if c:
+            return f"{lexeme}#{c}"
+    return lexeme
+
+
+def pair_key(t_units: str | None, raw_toks: list[str], positions: list[int], stopwords: frozenset[str] = frozenset()) -> str:
+    """The target side of an aligned entry's pair for the `pairs` channel: the linked parts' own letters where the entry is linked
+    through word parts (`t_units`, written by target_parts.fold: on a stems-only run that is the stem), else the rendering as `rend`
+    defines it (the aligned raw words, case-folded, without the language's target-stopwords)."""
+    if t_units:
+        return "\x00" + t_units.casefold()                # its own key space: a part "a" is not the word "a"
+    words = [raw_toks[m].casefold() for m in positions if m < len(raw_toks)]
+    return " ".join([w for w in words if w not in stopwords] or words)
+
+
+def pair_counts(pair_keys: dict[str, list]) -> dict[str, str]:
+    """`pairs` per verse: for each aligned entry, in the entries' order, how many aligned entries of THIS build (the books given,
+    one edition) link the same lexeme to the same target key (pair_key); `0` = withheld under the edition's takedown scope, as in
+    `rend`. A pair linked once is right about half the time, one linked twenty times or more about nine times in ten
+    (make-tanakh-research's count on four Bantu editions against a paid reference, 2026-12-02): a trust signal the reader
+    thresholds itself."""
+    n = collections.Counter(k for ks in pair_keys.values() for k in ks if k is not None)
+    return {ref: " ".join("0" if k is None else str(n[k]) for k in ks) for ref, ks in pair_keys.items()}
+
+
+def lexeme_counts(pair_keys: dict[str, list]) -> dict[str, str]:
+    """`lexn` per verse: for each aligned entry, in the entries' order, how many aligned entries of THIS build link the same source
+    lexeme (to any target); `0` = withheld, as in `pairs`. `pairs / lexn` = the pair's share of its lexeme: a pair holding half or
+    more of its lexeme's links (dominant) was right in .88 / .85 (Swahili / Ganda) from its second link on and .98 / .97 from its
+    fifth, against .87 / .81 for a non-dominant pair linked five times or more (make-tanakh-research's count against a paid
+    reference, 2026-12-03). A trust signal the reader thresholds; it changes no link."""
+    n = collections.Counter(k[0] for ks in pair_keys.values() for k in ks if k is not None)
+    return {ref: " ".join("0" if k is None else str(n[k[0]]) for k in ks) for ref, ks in pair_keys.items()}
+
+
+def pair_trust(iso: str | None) -> dict:
+    """The dominance thresholds for a language: its family file's `pair_trust` (split_gen.family_of), else PAIR_TRUST_DEFAULT."""
+    if iso:
+        try:
+            from lexeme_aligner import split_gen
+            fam = split_gen.family_of(iso)
+        except Exception:                                 # no Glottolog table on this box: the default
+            fam = None
+        if fam:
+            got = json.loads((split_gen.FAMILIES / f"{fam}.json").read_text(encoding="utf-8")).get("pair_trust")
+            if got:
+                return {**PAIR_TRUST_DEFAULT, **{k: v for k, v in got.items() if k in PAIR_TRUST_DEFAULT}}
+    return dict(PAIR_TRUST_DEFAULT)
+
+
+def dominant_flags(pair_keys: dict[str, list], min_links: int = 2, min_share: float = 0.5) -> dict[str, str]:
+    """`dom` per verse: for each aligned entry, in the entries' order, `1` when its pair (lexeme, target key) has min_links or more
+    entries in this build AND holds min_share or more of its lexeme's entries (`pairs` >= min_links, `pairs / lexn` >= min_share),
+    else `0` (also where withheld). The thresholds are the language family's (pair_trust)."""
+    pc = collections.Counter(k for ks in pair_keys.values() for k in ks if k is not None)
+    lc = collections.Counter(k[0] for ks in pair_keys.values() for k in ks if k is not None)
+    def dom(k):
+        return k is not None and pc[k] >= min_links and pc[k] / lc[k[0]] >= min_share
+    return {ref: " ".join("1" if dom(k) else "0" for k in ks) for ref, ks in pair_keys.items()}
+
+
+def write_verse_map(heb, scheme: str, index_root: Path, nt_variants=(), ot_variants=(), source: str = "") -> Path:
     """`_index/_versification_<scheme>.json`: {spine ref: target ref} for every verse where this numbering scheme differs
     from the spine (Hebrew/WLC numbering in the OT), exactly as the aligner paired them. Compact arrays are keyed by
     SPINE verse, so a client reads the target words of spine "PSA 3:2" from target verse "PSA 3:1" (English
-    numbering). Written only when missing or different, so a re-run does not touch an unchanged file."""
+    numbering). Written only when missing or different, so a re-run does not touch an unchanged file. `source` = the NT source when
+    it is not the Greek NT (heb_scg): a file of its own, `..+heb_scg.json`, because that source joins verses the Greek divides."""
     vm = verse_map(scheme, ((b, ch, v) for b in OT_BOOKS + NT_BOOKS for ch in heb.chapters(b) for v in heb.verses(b, ch)),
                    nt_variants, ot_variants)
     doc = {"scheme": scheme, **({"ot_variants": sorted(ot_variants)} if ot_variants else {}),
-           **({"nt_variants": sorted(nt_variants)} if nt_variants else {}),
+           **({"nt_variants": sorted(nt_variants)} if nt_variants else {}), **({"nt_source": source} if source else {}),
            "doc": "Spine verse -> this scheme's verse, only where they differ (identity elsewhere). Spine = the MACULA "
                   "source text's numbering (Hebrew/WLC in the OT). 'C:title' = a verse this scheme leaves unnumbered "
                   "(Psalm superscription). Mapping authority: TVTMS (STEPBible Data, CC BY 4.0).",
            "map": vm}
-    fp = index_root / verse_map_name(scheme, nt_variants, ot_variants)
+    fp = index_root / verse_map_name(scheme, nt_variants, ot_variants, source)
     data = json.dumps(doc, ensure_ascii=False, indent=0, sort_keys=False) + "\n"
     if not fp.exists() or fp.read_text(encoding="utf-8") != data:
         index_root.mkdir(parents=True, exist_ok=True)
@@ -537,8 +632,12 @@ def _merged_pairs(iso: str, book: str, out_dir: Path, methods=METHODS, contest: 
             out[h_idx] = {"t_idx": win["t_idx"], "char": _method_char(win), "agree": agree,
                           "alt": ({"char": _method_char(alt), "t_idx": alt["t_idx"]} if alt else None),
                           "rule": win.get("prior")}
+            if "fnrule" in mp:                  # the function rule's verdict on this unit: a agreed, d differed (it won), f filled
+                out[h_idx]["fn"] = "a" if win is not mp["fnrule"] else ("d" if alt else "f")
             if win.get("t_parts") is not None:          # target_parts.fold: which part of each token (not in the compact arrays)
                 out[h_idx]["t_parts"] = win["t_parts"]
+            if win.get("t_units"):                      # the linked parts' letters (part-alignments' `pairs` channel)
+                out[h_idx]["t_units"] = win["t_units"]
     return by_verse
 
 
@@ -556,6 +655,14 @@ def _resolve(mp: dict, methods, contest: dict | None):
     "disagreement" to resolve. Found live testing compact_align's own opt-in layer mechanism as a home
     for spanext instead (build_layer drops any layer entry a position the base array already covers,
     which is EVERY spanext entry by construction — that route is a dead end, this is the real fix)."""
+    if "fnrule" in mp:
+        # function_rule.py (2026-11-28): a function token the window rule placed. Same link as the chain's -> the chain's pair stays the
+        # winner (the rule's agreement shows in `agree`); a different link -> the rule wins, the chain's pair is the alternative.
+        fr = mp["fnrule"]
+        win, alt = _resolve({m: p for m, p in mp.items() if m != "fnrule"}, methods, contest) if len(mp) > 1 else (None, None)
+        if win is not None and list(win.get("t_idx") or []) == list(fr.get("t_idx") or []):
+            return win, alt
+        return fr, win
     if "spanext" in mp:
         return mp["spanext"], None
     ef, gl = mp.get("eflomal"), mp.get("gloss")
@@ -573,8 +680,12 @@ def _resolve(mp: dict, methods, contest: dict | None):
 
 def build_compact(iso: str, usj_dir: Path, heb: HebrewSource, out_dir: Path = OUT,
                   books: list[str] = ALL_BOOKS, methods=METHODS,
-                  contest: dict | None = None, cross_edition_iso: str | None = None, all_units: bool = False) -> tuple[dict, dict]:
+                  contest: dict | None = None, cross_edition_iso: str | None = None, all_units: bool = False,
+                  raw_tokens: dict | None = None) -> tuple[dict, dict]:
     """Per-language compact array, position-parallel to build_index()'s canonical ordinal index.
+
+    `raw_tokens` (a dict, filled when given): ref -> the target block's raw tokens, the words the published positions count
+    (part_alignments' repair of repeated words reads them).
 
     Target-token positions (`span` in "srcOrd:span") are published in RAW-TEXT coordinates — indices
     into `tokenize()` of the edition's UNMODIFIED verse text — even though the alignment itself ran
@@ -600,7 +711,9 @@ def build_compact(iso: str, usj_dir: Path, heb: HebrewSource, out_dir: Path = OU
     except SystemExit:
         vocab_scored = {}
     by_ref: dict[str, str] = {}                        # "BOOK C:V" -> compact string, filled as we go
-    side: dict[str, dict[str, str]] = {name: {} for name in SIDECAR_CHANNELS}
+    side: dict[str, dict[str, str]] = {name: {} for name in (*SIDECAR_CHANNELS, "fn", PAIRS_CHANNEL, LEXN_CHANNEL, DOM_CHANNEL)}   # "fn", "pairs": part-alignments only
+    pair_keys: dict[str, list] = {}                        # ref -> one (lexeme, target key) per aligned entry; None = withheld
+    concepts = load_concepts()                             # {} unless $ALIGNER_PAIR_CONCEPTS (local trial)
     # `rend` (2026-10-05, for bcv-query's hebrew-word-senses): per aligned entry, the n-th DISTINCT rendering of its
     # lexeme in this edition, numbered by first appearance in canonical order (books in order, verses in order,
     # entries in compact-string order). A rendering = the aligned RAW target words, case-folded, minus the language's
@@ -639,7 +752,8 @@ def build_compact(iso: str, usj_dir: Path, heb: HebrewSource, out_dir: Path = OU
                     # marker is the fault (bcv-query 2026-11-23): the marker gets no link (_merged_pairs), the rest is kept
                     hit = [raw_spans[t] for t in gone if t < len(raw_spans)]
                     annot_spans = [(ps, pe) for ps, pe in annot_spans if not any(ps <= a and b <= pe for a, b in hit)]
-                parts, meth, conf, contested, bonus, rule, rend, tparts = [], [], [], [], [], [], [], []
+                parts, meth, conf, contested, bonus, rule, rend, tparts, fn = [], [], [], [], [], [], [], [], []
+                pkeys = []
                 gap_ordinals: list[tuple[int, object]] = []
                 for ordinal, tok in enumerate(anchor_content):
                     rec = pairs.get(tok.idx)
@@ -670,11 +784,16 @@ def build_compact(iso: str, usj_dir: Path, heb: HebrewSource, out_dir: Path = OU
                     r_entry = rend_entry(rend_scope, rec["char"], rend_ids, tok.lexeme or tok.strong, raw_toks, mapped, rend_stop)
                     if r_entry is not None:
                         rend.append(r_entry)
+                        pkeys.append(None if r_entry == "0" else
+                                     (trust_lexeme(tok.lexeme or tok.strong, tok.keys, concepts),
+                                      pair_key(rec.get("t_units"), raw_toks, mapped, rend_stop)))
                     # The two DENSE channels are one character per aligned token, in the same order as
                     # `parts` — the shape confidence_sidecar() was designed around. Appended in the same
                     # loop as `parts` so they cannot drift out of step with it.
                     meth.append(rec["char"])
                     conf.append(str(min(9, rec["agree"])))
+                    if rec.get("fn"):
+                        fn.append(f"{ordinal}:{rec['fn']}")
                     label = _rule_label(rec.get("rule"), raw_idx_of)
                     if label:
                         rule.append(f"{ordinal}:{label}")
@@ -706,6 +825,8 @@ def build_compact(iso: str, usj_dir: Path, heb: HebrewSource, out_dir: Path = OU
                                 bonus.append(f"{ordinal}:{ti}:{count}:{round(pct * 100)}")
                 ref = f"{book} {ch}:{anchor_v}"
                 by_ref[ref] = " ".join(parts)
+                if raw_tokens is not None:
+                    raw_tokens[ref] = raw_toks
                 side["method"][ref] = "".join(meth)
                 side["conf"][ref] = "".join(conf)
                 side["contested"][ref] = " ".join(contested)
@@ -713,9 +834,14 @@ def build_compact(iso: str, usj_dir: Path, heb: HebrewSource, out_dir: Path = OU
                 side["rule"][ref] = " ".join(rule)
                 side["rend"][ref] = " ".join(rend)
                 side["parts"][ref] = " ".join(tparts)
+                side["fn"][ref] = " ".join(fn)
+                pair_keys[ref] = pkeys
                 for orig_v, _tok in members:
                     if orig_v != anchor_v:
                         by_ref.setdefault(f"{book} {ch}:{orig_v}", "")   # pooled non-anchor member
+    side[PAIRS_CHANNEL] = pair_counts(pair_keys)
+    side[LEXN_CHANNEL] = lexeme_counts(pair_keys)
+    side[DOM_CHANNEL] = dominant_flags(pair_keys, **pair_trust(cross_edition_iso or iso.split("_")[0]))
     return by_ref, side
 
 
@@ -771,24 +897,32 @@ def move_superseded(edition_dir: Path, book: str, digest: str, out_root: Path, s
 SAFE_EDITION = re.compile(r"[A-Za-z0-9_.\-]+")    # 2026-10-09: "HAUBIB (Hausa Contemporary Bible / OHCB)" split a compact folder in two
 
 
-EDITION_MARKS = {"m": "morphed: aligned by word parts (prefixes, stem, tone, suffixes); the meta `parts` channel + manifest `parts` pin"}
+EDITION_MARKS = {"m": "morphed: aligned by word parts (prefixes, stem, tone, suffixes); the meta `parts` channel + manifest `parts` pin",
+                 "h": "NT aligned against a Hebrew NT (bcv-commons/hebrew-nt-source, e.g. heb_scg) instead of the Greek NT; manifest `nt_source`"}
 
 
 def marked_edition(edition: str, iso: str, mark: str) -> str:
     """Owner convention 2026-10-28: a special alignment of an edition is published as its own edition with a mark after the iso,
     `kvg_wbt` -> `kvg-m_wbt` (m = morphed: aligned by word parts). The original edition keeps its id, so both sit side by side under `<iso[0]>/<iso>/`
-    and every reader that lists editions sees two. Marks in EDITION_MARKS."""
-    if mark not in EDITION_MARKS:
+    and every reader that lists editions sees two. Marks in EDITION_MARKS; several marks join in sorted order (`swh-hm_ulb` = Hebrew NT
+    source + morphed), and marking an already marked edition adds only the letters it lacks."""
+    bad = [c for c in mark if c not in EDITION_MARKS]
+    if bad or not mark:
         raise ValueError(f"unknown edition mark {mark!r} (known: {sorted(EDITION_MARKS)})")
     if not edition.lower().startswith(iso.lower()):
         raise ValueError(f"edition {edition!r} does not start with its iso {iso!r}")
-    return f"{edition[:len(iso)]}-{mark}{edition[len(iso):]}"
+    rest = edition[len(iso):]
+    m = re.match(r"^-([a-z]+)(_.*)?$", rest)
+    have = ""
+    if m and all(c in EDITION_MARKS for c in m.group(1)):
+        have, rest = m.group(1), m.group(2) or ""
+    return f"{edition[:len(iso)]}-{''.join(sorted(set(have + mark)))}{rest}"
 
 
 def unmarked_edition(edition: str) -> str:
     """The edition a marked edition was made from (`kvg-m_wbt` -> `kvg_wbt`): same text, so same licence. Unmarked ids come back as they are."""
-    m = re.match(r"^([A-Za-z0-9]+)-([a-z])(_.*)?$", edition)
-    return f"{m.group(1)}{m.group(3) or ''}" if m and m.group(2) in EDITION_MARKS else edition
+    m = re.match(r"^([A-Za-z0-9]+)-([a-z]+)(_.*)?$", edition)
+    return f"{m.group(1)}{m.group(3) or ''}" if m and all(c in EDITION_MARKS for c in m.group(2)) else edition
 
 
 def edition_id(iso: str, tag: str, sources: dict) -> str:
@@ -902,9 +1036,11 @@ def publish_compact(tag: str, iso: str, usj_dir: Path, heb: HebrewSource, out_ro
             _ensure_index_current(heb, book, index_root)
         book_index = list(json.loads(lexemes_fp.read_text(encoding="utf-8")).keys())
         if from_parts is not None:
-            pidx = json.loads((from_parts / "_index" / f"{book}_parts.json").read_text(encoding="utf-8"))
+            pfolder, punit_ids = pa_fold.edition_index(from_parts, iso, edition)     # `_index`, or another NT source's own folder
+            pidx = json.loads((from_parts / pfolder / f"{book}_parts.json").read_text(encoding="utf-8"))
+            pa_fold.check_index(pidx, book, edition, punit_ids)
             if list(pidx) != book_index:
-                raise SystemExit(f"compact_align: {from_parts}/_index/{book}_parts.json and {lexemes_fp} list different verses")
+                raise SystemExit(f"compact_align: {from_parts}/{pfolder}/{book}_parts.json and {lexemes_fp} list different verses")
             stem = pa_main.name[:-len(".json")]
             pmeta_fp, pextra_fp = pa_dir / f"{stem}.meta.json", pa_dir / f"{stem}.extra.json"
             array, fmeta, fextra = pa_fold.fold_book(
@@ -1108,6 +1244,10 @@ def main() -> int:
         pin = json.loads(args.parts_pin.read_text(encoding="utf-8")) if args.parts_pin else parts_pin(args.iso)
         if pin and _has_parts_channel(written):
             manifest_entry["parts"] = pin                     # what the meta `parts` channel's part numbers refer to         # absent = counted (every edition published before 2026-10-07)
+        from lexeme_aligner.hebrew_nt_source import spine_nt_source
+        from lexeme_aligner.config import SPINE_DB as _SPINE
+        if nts := spine_nt_source(_SPINE):
+            manifest_entry["nt_source"] = nts                # NT aligned against a Hebrew NT (hebrew_nt_source.py), edition marked h
         update_manifest(args.publish / "manifest.json", publish_iso, resolved_edition, manifest_entry)
         print(f"[compact_align] {publish_iso}/{resolved_edition}: {len(written)} book file(s) written "
               f"under {args.publish}, manifest updated", file=sys.stderr)

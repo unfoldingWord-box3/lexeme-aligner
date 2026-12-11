@@ -9,7 +9,7 @@ def _names(steps):
 
 def test_plan_bridge_and_order(tmp_path):
     steps = align_text.plan(tmp_path / "usj", "kvg_draft", "kvg", tmp_path / "out", "--all", True, "Kuni")
-    assert _names(steps) == ["eflomal-nt", "eflomal-ot", "export", "gloss", "spanext", "gapfill", "residual", "compact"]
+    assert _names(steps) == ["eflomal-nt", "eflomal-ot", "export", "gloss", "spanext", "gapfill", "residual", "function-rule", "compact"]
     d = dict(steps)
     assert d["eflomal-ot"][-2:] == ["--ot", "--nt-bridge"] and d["eflomal-nt"][-1] == "--nt"
     assert all(["--publish-iso", "kvg"] == c[c.index("--publish-iso"):c.index("--publish-iso") + 2] for _, c in steps)
@@ -69,7 +69,7 @@ def test_jev_plan_asks_book_by_book_with_modules_and_the_fixed_variant(tmp_path)
 def test_plan_parts_runs_the_view_route_then_folds_and_compacts_morphed(tmp_path):
     steps = align_text.plan_parts(tmp_path / "usj", "zin_wbt", "zin", tmp_path, "--nt", False, None, tmp_path / "words.parquet")
     names = [s[0] for s in steps]
-    assert names == ["parts-view", "eflomal", "part-priors", "gloss", "spanext", "gapfill", "residual", "fold", "compact"]
+    assert names == ["parts-view", "eflomal", "part-priors", "gloss", "spanext", "gapfill", "residual", "function-rule", "fold", "compact"]
     env = dict((s[0], s[2]) for s in steps)
     assert env["eflomal"]["ALIGNER_OUT"] == str(tmp_path / "parts" / "out")
     assert env["gloss"]["ALIGNER_LEX_ROOT"] == str(tmp_path / "parts" / "priors")
@@ -111,3 +111,41 @@ def test_compact_writes_its_index_into_out_and_extra_runs_share_run_1s(tmp_path)
 def test_compact_deprecation_note_names_the_replacement():
     from lexeme_aligner import align_text as at
     assert "deprecated" in at.COMPACT_DEPRECATION and "part-alignments" in at.COMPACT_DEPRECATION and "fold.py" in at.COMPACT_DEPRECATION
+
+
+def test_plan_parts_on_source_parts_is_part_to_part(tmp_path):
+    steps = align_text.plan_parts(tmp_path / "usj", "zin_wbt", "zin", tmp_path, "--nt", False, None, tmp_path / "w.parquet",
+                                  word_spine=tmp_path / "word.db")
+    names = [s[0] for s in steps]
+    assert names[-4:] == ["fold", "parts-fold", "part-alignments", "compact"]
+    pa = dict((s[0], s) for s in steps)["part-alignments"][1]
+    assert pa[pa.index("--edition") + 1] == "zin-m_wbt" and pa[pa.index("--out-dir") + 1] == str(tmp_path)
+    assert "--entry-extra" in pa
+    cname, ccmd, cenv = steps[-1]
+    assert ccmd[ccmd.index("--from-parts") + 1] == str(tmp_path / align_text.PART_ALIGNMENTS)
+    assert ccmd[ccmd.index("--out-dir") + 1] == str(tmp_path / align_text.WORDS) and cenv == {"ALIGNER_SPINE_DB": str(tmp_path / "word.db")}
+    # without source parts: unchanged (fold, then compact on OUT)
+    plain = align_text.plan_parts(tmp_path / "usj", "zin_wbt", "zin", tmp_path, "--nt", False, None, tmp_path / "w.parquet")
+    assert [s[0] for s in plain][-2:] == ["fold", "compact"] and "--from-parts" not in plain[-1][1]
+
+
+def test_split_detect_without_a_family_template_keeps_whole_words(tmp_path, monkeypatch):
+    import argparse
+    from lexeme_aligner import split_detect
+    monkeypatch.setattr(split_detect, "check_text", lambda *a, **k: {"status": "no family template", "lineage": ["indo1319"]})
+    args = argparse.Namespace(iso="eng", edition="eng_web", data=None, detect_books=None, no_source_parts=False)
+    det, split = align_text.detect_split(args, tmp_path, tmp_path, None)
+    assert split is None and det["record"] == {"status": "no family template", "lineage": ["indo1319"], "used": False}
+
+
+def test_plan_parts_prior_file_reaches_every_eflomal_step(tmp_path):
+    pf = tmp_path / "prior.tsv"
+    plain = align_text.plan_parts(tmp_path / "usj", "zin_wbt", "zin", tmp_path, "--nt", False, None, tmp_path / "w.parquet")
+    assert not any("--eflomal-prior-file" in c for _n, c, *_ in plain)
+    steps = align_text.plan_parts(tmp_path / "usj", "zin_wbt", "zin", tmp_path, "--nt", False, None, tmp_path / "w.parquet",
+                                  prior_file=pf)
+    efl = [c for n, c, *_ in steps if n.startswith("eflomal")]
+    assert efl and all(c[c.index("--eflomal-prior-file") + 1] == str(pf) for c in efl)
+    assert sum("--eflomal-prior-file" in c for _n, c, *_ in steps) == len(efl)
+    bridged = align_text.plan_parts(tmp_path / "usj", "zin_wbt", "zin", tmp_path, "", True, None, tmp_path / "w.parquet", prior_file=pf)
+    assert sum("--eflomal-prior-file" in c for _n, c, *_ in bridged) == 2

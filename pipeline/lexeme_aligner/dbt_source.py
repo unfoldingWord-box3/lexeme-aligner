@@ -64,22 +64,21 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from lexeme_aligner.config import AUDIO_SYNC_BB   # $AUDIO_SYNC_BB_DIR; default: ../audio-sync/downloads/BB beside this repo
 from lexeme_aligner import dns_cache as _dns_cache  # last-known-good DNS fallback; this machine's DNS goes flaky
 _dns_cache.install()
 
 BASE = os.environ.get("BIBLE_API_BASE_URL", "https://4.dbt.io/api")
-_UA = "lexeme-aligner/0.1 (+https://github.com/bcv-commons/lexeme-aligner)"
+_UA = "lexeme-aligner/0.1 (+https://github.com/bcv-commons/anaf)"
 # A whole-Bible edition means hundreds to 1000+ individual calls (book_chapters + one per
 # book/chapter — no bulk endpoint exists). No delay at all appears to trigger server-side
 # throttling that shows up as multi-minute latency spikes on individual calls (observed empirically
 # across several onboarding batches — no official rate-limit is documented). Default matches that
 # empirical finding; override via BIBLE_API_DELAY_MS (e.g. "0" to disable).
 _REQUEST_DELAY = float(os.environ.get("BIBLE_API_DELAY_MS", "500")) / 1000.0
-# audio-sync's pre-fetched chapter cache (see module docstring). Overridable for other machines/
+# AUDIO_SYNC_BB (config.py) = audio-sync's pre-fetched chapter cache (see module docstring). Overridable for other machines/
 # layouts; absent entirely is the common case for anyone without that sibling repo checked out —
 # every lookup against it just no-ops back to the live API.
-AUDIO_SYNC_BB = Path(os.environ.get("AUDIO_SYNC_BB_DIR",
-                                     "/home/lgunnars/dev/bcv-commons/audio-sync/downloads/BB"))
 # Preference order — text_plain/text_format are VERIFIED to work with the chapter-verse endpoint
 # (live-tested); text_json/text_usx/text_html are untested there and, for at least one real bible
 # (PORNLH), text_usx silently 404s on that endpoint even though the fileset exists. Only fall back

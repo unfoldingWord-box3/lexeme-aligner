@@ -9,7 +9,7 @@
 The two tokenize differently (spine fuses prefixes: וַ⁠תֹּ֤אמֶר = conj+verb in ONE spine
 token; BHSA splits them), so the join is STRONG-IN-ORDER within the verse — the nth spine
 token bearing Strong's S matches the nth hbo row with Strong's S — not positional. This is
-the pragmatic id-bridge from advanced-docs/aligner-plan.md §Design gotchas.
+the pragmatic id-bridge from docs/history/aligner-plan.md §Design gotchas.
 """
 from __future__ import annotations
 
@@ -213,7 +213,7 @@ class HebrewSource:
     def __init__(self, spine_db: Path = SPINE_DB, hbo_db: Path = HBO_DB, syntax: str | None = None):
         self.syntax_source = syntax_source(syntax)
         self.spine = sqlite3.connect(f"file:{spine_db}?mode=ro", uri=True)
-        # Forward-compat with the lexeme-anchored spine (advanced-docs/data-contracts.md): use the spine's own
+        # Forward-compat with the lexeme-anchored spine (docs/history/data-contracts.md): use the spine's own
         # `lexeme` column when it lands; until then derive a lexeme from (strong, lemma) so the rest of
         # the pipeline is already lexeme-anchored.
         _spine_cols = {r[1] for r in self.spine.execute("PRAGMA table_info(spine_words)")}
@@ -326,7 +326,9 @@ class HebrewSource:
         for raw in cur:
             r = dict(zip(names, raw))
             strong = r.get("strong")
-            padded = f"{pfx}{int(strong):04d}" if strong else None
+            lx = r.get("lexeme") or ""                                # a Hebrew NT spine (hebrew_nt_source.py): hbo lexemes in NT books
+            p_ = "H" if lx.startswith("hbo:") else "G" if lx.startswith("grc:") else pfx
+            padded = f"{p_}{int(strong):04d}" if strong else None
             lexeme = r.get("lexeme") if self.has_lexeme else _derive_lexeme(padded, r.get("lemma"))
             # Fused multi-token names (בֵּית לֶחֶם = 2 spine tokens, ONE Strong's, one BHSA
             # lexeme): merge consecutive same-strong tokens into one alignment unit — else
