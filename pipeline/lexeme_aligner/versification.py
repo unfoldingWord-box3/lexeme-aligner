@@ -175,6 +175,7 @@ def detect_scheme(usj_dir: str):
 # ── New Testament variants (bcv-commons/bibles nt-variants.json) ────────────────────────────────
 
 _NT_VARIANTS_FILE = Path("pipeline/vendor/versification/nt-variants.json")
+_NT_VARIANTS_LOCAL = Path("config/nt_variants_local.json")
 _BIBLES_INDEX = Path("config/bibles_vrs/dbt_vrs_index.json")
 _PINS_DIR = Path("config/pins")
 _NT_BOOKS = frozenset(
@@ -187,9 +188,10 @@ _NT_CACHE: dict[str, tuple] = {}
 @lru_cache(maxsize=None)
 def nt_variant_table() -> dict:
     """{variant name: {"chapter", "detect", "kind", "map": [{"s": ref, "t": [ref, ...]}]}} — edition verse s -> eng.vrs verses t."""
-    if not _NT_VARIANTS_FILE.exists():
-        return {}
-    return json.loads(_NT_VARIANTS_FILE.read_text(encoding="utf-8")).get("variants", {})
+    out = json.loads(_NT_VARIANTS_FILE.read_text(encoding="utf-8")).get("variants", {}) if _NT_VARIANTS_FILE.exists() else {}
+    if _NT_VARIANTS_LOCAL.exists():     # local entries not yet in bibles' release (same format; a name here overrides)
+        out = {**out, **json.loads(_NT_VARIANTS_LOCAL.read_text(encoding="utf-8")).get("variants", {})}
+    return out
 
 
 def detect_nt_variants(last_verses: dict) -> tuple[str, ...]:
@@ -314,6 +316,19 @@ _OT_VARIANTS_FILE = Path("pipeline/vendor/versification/ot-variants.json")
 _OT_CACHE: dict[str, tuple] = {}
 
 
+_OT_ROWS_LOCAL = Path("config/ot_rows_local.json")
+
+
+@lru_cache(maxsize=None)
+def ot_own_rows() -> dict:
+    """{name: {"edition": tag, "map": {Hebrew verse: the edition's verse}}}: single rows of one edition that its scheme does not give
+    (config/ot_rows_local.json). Unlike a block variant they replace nothing but their own verses."""
+    if not _OT_ROWS_LOCAL.exists():
+        return {}
+    eds = json.loads(_OT_ROWS_LOCAL.read_text(encoding="utf-8")).get("editions", {})
+    return {e["name"]: {"edition": tag, "map": {_parse(r["o"]): _parse(r["s"]) for r in e["map"]}} for tag, e in eds.items()}
+
+
 @lru_cache(maxsize=None)
 def ot_variant_table() -> dict:
     """{variant name: {"chapters": {"JOB 38": 41, ...}, "map": [{"s", "t", "o"}], ...}}."""
@@ -376,7 +391,7 @@ def edition_ot_variants(tag: str, usj_dir: str | None) -> tuple[str, ...] | None
         found = detect_ot_variants(last)
         scheme, nt = scheme_of(tag, usj_dir), edition_nt_variants(tag, usj_dir)
         _OT_CACHE[usj_dir] = (tuple(v for v in found if ot_variant_changes(scheme, nt, v)),)
-    return _OT_CACHE[usj_dir][0]
+    return _OT_CACHE[usj_dir][0] + tuple(sorted(n for n, o in ot_own_rows().items() if o["edition"] == tag))
 
 
 def ot_variant_changes(scheme: str, nt_variants, variant: str) -> bool:
@@ -579,13 +594,20 @@ def remapper_for_scheme(scheme: str, nt_variants: tuple[str, ...] | None = None,
     OT blocks: `ot_variants` (the edition's own, see `edition_ot_variants`) replace the scheme map in their block (bcv-commons/bibles
     ot-variants.json: Hebrew verse o -> edition verse s; a verse with no row keeps its number; a Hebrew verse whose number the edition
     uses for another verse and that no row places gets verse 0 = no text)."""
+    own = {k: v for n in ot_variants or () for k, v in ot_own_rows().get(n, {}).get("map", {}).items()}
+    if own:                                                      # one edition's own rows win over everything else
+        base = remapper_for_scheme(scheme, nt_variants, tuple(n for n in ot_variants if n not in ot_own_rows()))
+        return lambda book, ch, v: own.get((book, ch, v)) or (base(book, ch, v) if base else (book, ch, v))
     check_spine_numbering()
     ot_h2ed, ot_blocks, ot_moved = ot_variant_maps(ot_variants)
 
     def ot_block(key):
         if key in ot_h2ed:
             return ot_h2ed[key]
-        return (key[0], key[1], 0) if key in ot_moved else key
+        if key in ot_moved:     # no place in the edition: verse 0 = no text; -1 with ALIGNER_PSALM_TITLES (verse 0 may hold a title there)
+            from lexeme_aligner.usj_source import PSALM_TITLES
+            return (key[0], key[1], -1 if PSALM_TITLES else 0)
+        return key
     hebrew_ot = _SCHEME_FILE.get(scheme) == _SPINE_OT_TABLE
     spine_nt = spine_nt_variants()
     ed_nt = spine_nt if nt_variants is None else tuple(nt_variants)   # None = unknown (no NT text): keep spine numbering
@@ -654,11 +676,12 @@ def edition_scheme(iso: str, usj_dir: str | None = None) -> str:
     return _LABEL_TO_CDN.get(scheme_of(iso, usj_dir), "eng")
 
 
-def verse_map_name(cdn: str, nt_variants=(), ot_variants=()) -> str:
+def verse_map_name(cdn: str, nt_variants=(), ot_variants=(), source: str = "") -> str:
     """File name of the published spine -> edition verse map: `_versification_<scheme>.json`, plus `+<variant>` per variant the
     edition has: the OT block variants that change its pairing (`edition_ot_variants`) first, then NT variants
-    (`_versification_orgw+HOS-eng+JOB-eng+2CO13-13.json`)."""
-    return f"_versification_{cdn}" + "".join(f"+{v}" for v in sorted(ot_variants or ()) + sorted(nt_variants or ())) + ".json"
+    (`_versification_orgw+HOS-eng+JOB-eng+2CO13-13.json`); last the NT source when it is not the Greek NT
+    (`_versification_eng+heb_scg.json`)."""
+    return f"_versification_{cdn}" + "".join(f"+{v}" for v in sorted(ot_variants or ()) + sorted(nt_variants or ()) + [source] * bool(source)) + ".json"
 
 
 def verse_map(cdn: str, spine_verses, nt_variants=(), ot_variants=()) -> dict[str, str]:

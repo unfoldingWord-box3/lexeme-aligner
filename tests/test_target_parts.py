@@ -1,6 +1,8 @@
 """target_parts: loading a part analysis, splitting tokens into eflomal units, folding part links back to tokens."""
 import json
 
+import pytest
+
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -81,6 +83,8 @@ def test_view_and_fold(tmp_path):
     assert [(p["t_idx"], p["t_parts"], p["target"]) for p in got] == [
         ([1], [[1, 0]], "ובני"), ([2], [[2, 0], [2, 2]], "לבית"), ([3], [[3, None]], "ביתו")]
     assert got[2]["prior"] == "spanext_noun_before:3"                   # a span-extension prior's unit position becomes a token position
+    # the units as the aligner saw them stay with a link that went through a part (the `pairs` channel counts them)
+    assert [p.get("t_units") for p in got] == ["ו", "ל בית", None]
     assert stats["dropped"] == 1 and stats["gloss"] == 3                # a unit outside the verse is dropped, never guessed
 
 
@@ -105,3 +109,20 @@ def test_content_priors(tmp_path, monkeypatch):
     rows = pq.read_table(tmp_path / "lex" / "iso=heb" / "data.parquet").to_pylist()
     assert [(r["surface"], r["lexeme"], r["method"], r["count"]) for r in rows] == [("בני", "grc:5207", "eflomal", 1)]
     assert stats["kept"] == 1 and stats["skipped"] == 3
+
+
+def test_link_stems_shows_the_content_parts_only_and_keeps_the_part_numbers(tmp_path, monkeypatch):
+    from lexeme_aligner import target_parts as tp
+    fp = _parquet(tmp_path)
+    full, stems = load_parts(fp, 0.9), load_parts(fp, 0.9, "stems")
+    assert set(full) == set(stems)
+    changed = [k for k in full if full[k]["parts"] != stems[k]["parts"]]
+    assert changed                                                        # the toy has words with a function part
+    for k in full:
+        core = [p for p in full[k]["parts"] if p[3] not in tp.FUNCTION_CLASSES]
+        assert stems[k]["parts"] == (core or full[k]["parts"])             # its own numbers; function parts only: as cut
+    monkeypatch.setenv("ALIGNER_TARGET_LINK", "stems")
+    assert load_parts(fp, 0.9) == stems and load_parts(fp, 0.9, "parts") == full
+    with pytest.raises(SystemExit):
+        load_parts(fp, 0.9, "roots")
+    assert "link" in tp.PIN_KEYS

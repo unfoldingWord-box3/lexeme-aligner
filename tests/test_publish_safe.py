@@ -76,7 +76,7 @@ def _world(tmp_path, monkeypatch, rows=3, manifest_rows=3, books=("GEN",), files
     part = tmp_path / "publish/lexeme-alignments/iso=xx"
     part.mkdir(parents=True)
     pq.write_table(pa.table({"a": list(range(rows))}), part / "data.parquet")
-    ed = tmp_path / "publish/compact-alignments/x/xx/ED1"
+    ed = tmp_path / "publish/part-alignments/x/xx/ED1"           # the registry's files (compact-alignments until 2026-12-03)
     ed.mkdir(parents=True)
     for f in files:
         (ed / f).write_text("{}")
@@ -97,15 +97,15 @@ def test_preflight_catches_each_unsafe_condition(tmp_path, monkeypatch):
     lex, comp = _world(tmp_path / "w2", monkeypatch, books=("GEN", "EXO"))
     assert any("missing book files" in w for w in ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True))
     lex["languages"]["xx"]["base_texts"] = ["ED1", "ED2"]
-    assert any("no compact-alignments for edition" in w for w in ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True))
+    assert any("no published edition (part-alignments) for edition" in w for w in ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True))
 
 
 def test_preflight_matches_a_hyphenated_edition_code_to_its_slugged_tag(tmp_path, monkeypatch):
     lex, comp = _world(tmp_path, monkeypatch)
     lex["languages"]["xx"]["base_texts"] = ["OGCB-GUJ"]                       # the edition code, as the pooled export names it
     comp["languages"]["xx"]["editions"] = {"xx_OGCB-GUJ": {"tag": "ogcb_guj", "books": ["GEN"]}}
-    (tmp_path / "publish/compact-alignments/x/xx/xx_OGCB-GUJ").mkdir(parents=True)
-    assert not any("no compact-alignments" in w for w in ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True))
+    (tmp_path / "publish/part-alignments/x/xx/xx_OGCB-GUJ").mkdir(parents=True)
+    assert not any("no published edition" in w for w in ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True))
 
 
 def test_preflight_leaves_out_a_language_unchanged_since_the_last_publish(tmp_path, monkeypatch):
@@ -184,7 +184,8 @@ def test_default_datasets_use_the_ubs_senses_not_the_legacy_ones():
     assert ps.DEFAULT == ["lexeme-alignments", "senses_attested", "part-alignments"]     # compact frozen 2026-11-23
     assert ps.DATASETS["senses_attested"] == ("bcv-commons/senses-attested", "partition")
     assert ps.DATASETS["senses_attested_bhsa"][0] == "bcv-commons/senses-attested-bhsa" and "senses_attested_bhsa" not in ps.DEFAULT          # legacy still reachable, only explicitly
-    assert ps.NO_LEDGER == {"senses_attested", "full-alignments-manual", "full-alignments-manual-sa", "full-alignments-llm"}
+    assert ps.NO_LEDGER == {"senses_attested", "full-alignments-manual", "full-alignments-manual-sa", "full-alignments-llm",
+                            "bantu-noun-classes"}
 
 
 def test_ubs_partition_selection_has_no_ledger_when_the_root_has_none(tmp_path):
@@ -227,10 +228,11 @@ def test_part_alignments_files_split_and_preflight(tmp_path):
     for n in ("MRK_0000abcd.json", "MRK_0000abcd.meta.json", "MRK_0000abcd.extra.json", "_fingerprints.txt"):
         (ed / n).write_text("[]")
     (root / "_index").mkdir()
-    (root / "_index" / "MRK_parts.json").write_text("{}")
+    for n in ("MRK_parts.json", "MRK.json", "MRK_units.json"):
+        (root / "_index" / n).write_text("{}")
     (root / "fold.py").write_text("")
-    files = ps.selected_files("part-alignments", "parts", ["fra"], root)
-    assert files == ["_index/MRK_parts.json", "f/fra/x/MRK_0000abcd.json", "f/fra/x/_fingerprints.txt", "fold.py"]
+    files = ps.selected_files("part-alignments", "parts", ["fra"], root)        # the builder's MRK_parts.json stays local
+    assert files == ["_index/MRK.json", "_index/MRK_units.json", "f/fra/x/MRK_0000abcd.json", "f/fra/x/_fingerprints.txt", "fold.py"]
     assert ps.layer_files(["fra"], "meta", root, "part-alignments") == ["f/fra/x/MRK_0000abcd.meta.json"]
     comp = {"languages": {"fra": {"editions": {"x": {"books": ["MRK"]}, "y": {"books": ["MRK"]}}}}}
     pa = {"languages": {"fra": {"editions": {"x": {"books": ["MRK", "LUK"]}}}}}
@@ -255,3 +257,129 @@ def test_part_alignments_llm_layers_follow_hold_and_licence(tmp_path):
         (root / "h" / "heb" / ed / "MRK_00000000.json").write_text("[]")
     files = ps.selected_files("part-alignments", "parts", ["heb"], root, set(held))
     assert files == ["h/heb/heb_scg+llm+jev-v4/MRK_00000000.json"]
+
+
+def test_an_editions_own_index_folder_is_published_with_it(tmp_path):
+    """An edition aligned against another NT source names its index folder in its manifest entry: that folder goes out with it."""
+    root = tmp_path / "pa"
+    for ed in ("swh_x", "swh-h_x"):
+        (root / "s" / "swh" / ed).mkdir(parents=True)
+        (root / "s" / "swh" / ed / "MRK_00000000.json").write_text("[]")
+    for folder, names in (("_index", ["MRK_parts.json", "MRK.json", "MRK_units.json"]),
+                          ("_index-heb_scg", ["MRK_parts.json", "MRK.json", "MRK_units.json", "_source.json", "verse_keys.tsv"])):
+        (root / folder).mkdir()
+        for n in names:
+            (root / folder / n).write_text("{}")
+    man = {"languages": {"swh": {"editions": {"swh_x": {}, "swh-h_x": {"index": "_index-heb_scg"}}}, "fra": {"editions": {"fra_x": {}}}}}
+    (root / "manifest.json").write_text(json.dumps(man))
+    assert ps.parts_index_folders(root, ["swh"]) == {"_index-heb_scg"} and ps.parts_index_folders(root, ["fra"]) == set()
+    assert ps.parts_index_folders(root, ["swh"], {"swh-h_x"}) == set()                    # a held edition brings nothing along
+    files = ps.selected_files("part-alignments", "parts", ["swh"], root)
+    assert {"_index-heb_scg/MRK.json", "_index-heb_scg/MRK_units.json", "_index-heb_scg/_source.json", "_index-heb_scg/verse_keys.tsv",
+            "_index/MRK.json", "_index/MRK_units.json"} <= set(files) and not [f for f in files if f.endswith("_parts.json")]
+    assert not [f for f in ps.selected_files("part-alignments", "parts", ["fra"], root) if f.startswith("_index-heb_scg")]
+
+
+def _tables_root(tmp_path):
+    root = tmp_path / "publish" / "bantu-noun-classes"
+    for rel in ("swh/swh_ulb/classes.tsv", "swh/swh_ulb/nouns.tsv", "nde/nde_bib/nouns.tsv", "family/rows.tsv",
+                "family/bantu/classes.tsv", "editions.tsv", "README.md"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text("x")
+    (root / "manifest.json").write_text(json.dumps({"schema": "bantu-noun-classes/1", "languages": {"swh": {}, "nde": {}}}))
+    return root
+
+
+def test_bantu_noun_classes_is_explicit_only_and_carries_editions_plus_shared_tables(tmp_path):
+    assert ps.DATASETS["bantu-noun-classes"] == ("bcv-commons/bantu-noun-classes", "tables")
+    assert "bantu-noun-classes" not in ps.DEFAULT and "bantu-noun-classes" in ps.NO_LEDGER
+    got = ps.selected_files("bantu-noun-classes", "tables", ["swh"], _tables_root(tmp_path))
+    assert got == ["family/bantu/classes.tsv", "family/rows.tsv", "swh/swh_ulb/classes.tsv", "swh/swh_ulb/nouns.tsv",
+                   "README.md", "editions.tsv"]                         # another language's edition files are not selected
+
+
+def test_bantu_noun_classes_refuses_a_partial_publish(tmp_path, monkeypatch):
+    _tables_root(tmp_path)
+    monkeypatch.setattr(ps, "REPO", tmp_path)
+    with pytest.raises(SystemExit, match="REFUSING a partial publish"):
+        ps.publish_dataset("bantu-noun-classes", ["swh"], False, 200, tmp_path / "scratch")
+
+
+def test_preflight_checks_an_edition_only_part_alignments_has(tmp_path):
+    root = tmp_path / "pa"
+    ed = root / "s" / "swh" / "swh-h_x"
+    ed.mkdir(parents=True)
+    (ed / "MRK_0000abcd.json").write_text("[]")
+    comp = {"languages": {"swh": {"editions": {}}}}
+    ok = {"languages": {"swh": {"editions": {"swh-h_x": {"books": ["MRK"], "index": "_index-heb_scg"}}}}}
+    (root / "_index-heb_scg").mkdir()
+    assert ps.parts_problems("swh", comp, ok, root) == ["part-alignments edition swh-h_x reads _index-heb_scg, which has no _source.json"]
+    (root / "_index-heb_scg" / "_source.json").write_text("{}")
+    assert ps.parts_problems("swh", comp, ok, root) == []
+    short = {"languages": {"swh": {"editions": {"swh-h_x": {"books": ["MRK", "LUK"], "index": "_index-heb_scg"}}}}}
+    assert any("LUK" in w for w in ps.parts_problems("swh", comp, short, root))
+
+
+def test_carry_entry_keys_adds_the_numbering_to_the_same_build_only():
+    local = {"languages": {
+        "aaa": {"editions": {"aaa_x": {"tag": "aaa_x", "books": {"GEN": "GEN_1.json"}, "versification": "eng", "verse_map": "_versification_eng.json"}}},
+        "bbb": {"editions": {"bbb_x": {"tag": "bbb_x", "books": {"GEN": "GEN_NEW.json"}, "versification": "org", "verse_map": "_versification_org.json"}}},
+        "ccc": {"editions": {"ccc_x": {"tag": "ccc_x", "books": {"GEN": "GEN_3.json"}, "versification": "eng", "verse_map": "_versification_eng.json"}}},
+        "ddd": {"editions": {"ddd_x": {"tag": "ddd_x", "books": {}, "versification": "eng", "verse_map": "_versification_eng.json"}}}}}
+    merged = {"languages": {
+        "aaa": {"editions": {"aaa_x": {"tag": "aaa_x", "books": {"GEN": "GEN_1.json"}, "methods": ["m"]}}},        # the same build: carried
+        "bbb": {"editions": {"bbb_x": {"tag": "bbb_x", "books": {"GEN": "GEN_OLD.json"}}}},                        # another build: left
+        "ccc": {"editions": {"ccc_x": {"tag": "ccc_x", "books": {"GEN": "GEN_3.json"}, "versification": "vul"}}},  # another value: left
+        "ddd": {"editions": {"ddd_x": {"tag": "ddd_x", "books": {}}}},                                             # in this publish: not ours
+        "eee": {"editions": {"eee_x": {"tag": "eee_x", "books": {}}}}}}                                            # not local: untouched
+    got = ps.carry_entry_keys(merged, local, ["ddd"])
+    assert got["carried"] == 1 and set(got["left"]) == {"bbb/bbb_x", "ccc/ccc_x"}
+    assert merged["languages"]["aaa"]["editions"]["aaa_x"] == {"tag": "aaa_x", "books": {"GEN": "GEN_1.json"}, "methods": ["m"],
+                                                                "versification": "eng", "verse_map": "_versification_eng.json"}
+    assert "versification" not in merged["languages"]["bbb"]["editions"]["bbb_x"] and "versification" not in merged["languages"]["ddd"]["editions"]["ddd_x"]
+    assert merged["languages"]["ccc"]["editions"]["ccc_x"]["versification"] == "vul"
+    assert ps.carry_entry_keys(merged, local, ["ddd"])["carried"] == 0                    # a second pass changes nothing
+
+
+def test_preflight_reads_the_part_alignments_files_and_the_compact_files_only_when_compact_is_published(tmp_path, monkeypatch):
+    """Since 2026-12-03 the edition list is the edition registry and the book files checked are part-alignments'; the frozen
+    compact-alignments (no longer rebuilt) is checked only when a run publishes it."""
+    lex, comp = _world(tmp_path, monkeypatch)
+    assert ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True) == []
+    (tmp_path / "publish/compact-alignments").mkdir(parents=True)
+    (tmp_path / "publish/compact-alignments/manifest.json").write_text(json.dumps(
+        {"languages": {"xx": {"editions": {"ED1": {"tag": "ed1", "books": ["GEN"]}}}}}))
+    assert any("compact edition ED1 is missing book files" in w
+               for w in ps.preflight("xx", {"xx": {}}, set(), lex, comp, allow_stale=True, compact=True))
+
+
+def test_published_stamps_record_a_push_and_drift_tells_in_step_from_ahead(tmp_path):
+    """owner 2026-12-03: what is on HF per language, beside the manifest (published.json, never uploaded)."""
+    local = {"languages": {"aa": {"rows": 1}, "bb": {"rows": 2}, "cc": {"rows": 3}}}
+    ps.write_stamps(tmp_path, "o/r", "rev1", "2026-12-03", {"aa": local["languages"]["aa"], "bb": local["languages"]["bb"]})
+    ps.write_stamps(tmp_path, "o/r-meta", "rev2", "2026-12-03", {"aa": None}, layer="meta")
+    local["languages"]["bb"]["rows"] = 5                                     # rebuilt, not pushed
+    st = ps.read_stamps(tmp_path)
+    assert ps.drift(local, st) == {"in_step": ["aa"], "ahead": ["bb"], "never": ["cc"]}
+    assert st["languages"]["aa"]["revision"] == "rev1" and st["layers"]["meta"]["languages"]["aa"] == {"revision": "rev2", "date": "2026-12-03"}
+    assert ps.STAMPS_NAME not in ps.selected_files("lexeme-alignments", "partition", ["aa"], tmp_path)
+
+
+def test_stamps_are_written_one_line_per_language():
+    doc = {"format": "published/1", "repo": "o/r", "languages": {"aa": {"revision": "r1"}, "bb": {"revision": "r2"}},
+           "layers": {"meta": {"repo": "o/m", "languages": {"aa": {"revision": "q"}}}}}
+    text = ps.stamps_text(doc)
+    assert json.loads(text) == doc
+    assert sum('"aa": {"revision": "r1"}' in line for line in text.splitlines()) == 1
+
+
+def test_index_pair_written_from_the_builders_index(tmp_path):
+    from lexeme_aligner.index_split import join
+    root = tmp_path / "pa"; (root / "_index").mkdir(parents=True)
+    idx = {"MRK 1:1": {"units": [["410010010011", "stem", "a", 0], ["410010010012", "ending", "b", 0], ["41001001002141001001003 1", "stem", "c", 1]],
+                       "tokens": [["41001001001", "746", 1, 0], ["41001001002+41001001003", "2424", 1, 2]]}}
+    (root / "_index" / "MRK_parts.json").write_text(json.dumps(idx))
+    assert ps.write_index_files(root, {"languages": {}}, []) == 2 and ps.write_index_files(root, {"languages": {}}, []) == 0
+    base = json.loads((root / "_index" / "MRK.json").read_text()); units = json.loads((root / "_index" / "MRK_units.json").read_text())
+    assert base["MRK 1:1"] == {"tokens": idx["MRK 1:1"]["tokens"], "unit_token": [0, 0, 1]}
+    assert units["MRK 1:1"] == [["stem", "a"], ["ending", "b"], ["stem", "c", "41001001002141001001003 1"]] and join(base, units) == idx

@@ -44,7 +44,7 @@ function word, but about a content word only when the chain flagged it or the li
 bsb-add-books); the links are unchanged, the answers were already given and are only recorded now. Verses with nothing to
 ask (mostly name lists) or no target text keep the chain's proposal. Model version, design and threshold are in each layer's
 `_layer.json`. The questions are built by `lexeme_aligner.eval.jev_check` and the layer by `lexeme_aligner.fullalign_build`
-(github.com/bcv-commons/lexeme-aligner).
+(github.com/bcv-commons/anaf).
 
 **By clause (Kuni, v1.1):** one request covers one clause, or 2-3 short clauses of one sentence, as bsb-add-books' CLAUSES.md lays
 them out (NT: greek-nt-clause-layout; Ruth and Jonah: bcv-commons/hebrew-clause-layout v0.37). The checker is given bsb-add-books'
@@ -85,7 +85,10 @@ A layer checked with bsb-add-books' modules has `"mode": "modules"`, `dataset` b
 to `{"source": ..., "target": ...}` (`<commit>/<path in that dataset>`) and `files` with each module's sha256.
 
 `<hash>` = the first 8 hex characters of the book's text fingerprint (compact-alignments README, "The text fingerprint"), the same
-name the compact file of that text has, so a file only matches the exact text it was built on. No file holds a word of any text.
+name the compact file of that text has, so a file only matches the exact text it was built on. Each layer folder holds a
+`_fingerprints.txt` (one line per book: book, the 8-hex book fingerprint, build date, the 5-hex fingerprint of each chapter). The
+same lines, prefixed by `<dataset>/<layer id>`, are in the language map of bcv-commons/part-alignments (`<iso[0]>/<iso>/_fingerprints.txt`)
+for editions that have only a full alignment (since 2026-12-09; before that in compact-alignments). No file holds a word of any text.
 
 ## Versions
 

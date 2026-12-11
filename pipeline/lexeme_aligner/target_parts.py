@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import collections
 import json
+import os
 import re
 import unicodedata as ud
 import sys
@@ -45,6 +46,8 @@ def for_edition(tag: str, config: Path = CONFIG, vendor: Path = VENDOR) -> tuple
     entry = json.loads(Path(config).read_text(encoding="utf-8")).get(tag) if Path(config).exists() else None
     if not entry or entry.get("chain") is False:          # chain: false = pinned for parts_pin / hand runs, not used by the chain
         return None
+    if "vendor" in entry:                                 # another vendored dataset, e.g. "language-analysis" (make-tanakh's splits)
+        vendor = Path(__file__).resolve().parents[2] / "pipeline/vendor" / entry["vendor"]
     local = Path(vendor) / entry["revision"] / entry["file"] if "local" not in entry else Path(__file__).resolve().parents[2] / entry["local"]
     if not local.exists() and "local" in entry:
         raise SystemExit(f"[target_parts] {tag}: the pinned local file {entry['local']} is missing ({config})")
@@ -59,7 +62,8 @@ def for_edition(tag: str, config: Path = CONFIG, vendor: Path = VENDOR) -> tuple
     return local, entry
 
 
-PIN_KEYS = ("dataset", "revision", "file", "sha256", "format", "segmenter", "numbering", "credit")
+PIN_KEYS = ("dataset", "revision", "file", "sha256", "format", "segmenter", "numbering", "credit", "link", "specification", "delivery")
+LINKS = ("parts", "stems")       # what of a divided word the aligner sees: every part, or its content parts only (the stem)
 
 
 def parts_pin(tag: str, config: Path = CONFIG) -> dict | None:
@@ -95,9 +99,18 @@ def _rows(words_parquet: Path | str) -> list[dict]:
     return rows
 
 
-def load_parts(words_parquet: Path | str, min_p_split: float = 0.9) -> dict[tuple, dict]:
+def load_parts(words_parquet: Path | str, min_p_split: float = 0.9, link: str | None = None) -> dict[tuple, dict]:
     """(book, chapter, verse, i) -> {"token": str, "parts": [(part, letters, lemma, class)]} for every word that splits into at least
-    two parts with letters and that the threshold lets through. Parts without letters are left out (eflomal has nothing to see)."""
+    two parts with letters and that the threshold lets through. Parts without letters are left out (eflomal has nothing to see).
+
+    `link` (config entry `link`, align-text --link; default "parts", or $ALIGNER_TARGET_LINK): "stems" shows a divided word to the
+    aligner as its content parts only (class not in FUNCTION_CLASSES), so nothing is linked to a prefix or suffix; the part numbers
+    stay the split's. Measured 2026-12-01/02 on four Bantu editions against a reference alignment of the New Testament (content
+    links, precision / recall): all parts .874/.820 .802/.761 .849/.768 .853/.789, stems only .867/.845 .806/.794 .847/.792
+    .857/.813, whole words .810/.805 .771/.752 .781/.741 .803/.769 (swh lug nde sna). The Bantu default since 2026-12-02 (owner)."""
+    link = link or os.environ.get("ALIGNER_TARGET_LINK") or "parts"
+    if link not in LINKS:
+        raise SystemExit(f"[target_parts] link {link!r}: one of {LINKS}")
     words: dict[tuple, list] = collections.defaultdict(list)
     for r in _rows(words_parquet):
         words[(r["book"], r["chapter"], r["verse"], r["i"])].append(r)
@@ -114,6 +127,9 @@ def load_parts(words_parquet: Path | str, min_p_split: float = 0.9) -> dict[tupl
             continue
         parts = [(r["part"], _plain(r["text"]), _plain(r["lemma"]), r["class"]) for r in rows if _plain(r["text"])]
         if len(parts) >= 2:
+            if link == "stems":
+                core = [p for p in parts if p[3] not in FUNCTION_CLASSES]
+                parts = core or parts                       # a word of function parts only stays as it is cut
             out[k] = {"token": head["token"], "parts": parts}
     return out
 
@@ -207,10 +223,10 @@ _PRIOR_POS = re.compile(r":(\d+)$")
 
 
 def fold(tag: str, view_out: Path, out: Path, view_dir: Path, usj_dir: Path, methods: tuple[str, ...] = ("eflomal", "gloss", "spanext",
-         "gapfill", "residual"), trefs: dict | None = None) -> collections.Counter:
+         "gapfill", "residual", "fnrule"), trefs: dict | None = None) -> collections.Counter:
     """Map every align_<method>_<tag>_<BOOK>.jsonl(.gz) a parts-view run wrote into `view_out` back to the edition's real tokens,
     written to `out` under the same names: `t_idx` = the tokens the units belong to, `t_parts` = [[token, part], ...] (part None =
-    whole word), `target` re-rendered from the real tokens, a span-extension prior's target position (`spanext_x:<n>`) mapped too.
+    whole word), `t_units` = the linked units' own letters where a part is among them, `target` re-rendered from the real tokens, a span-extension prior's target position (`spanext_x:<n>`) mapped too.
     Every existing align_<method>_<tag>_* file of these methods in `out` (either spelling) is removed first: a book a method wrote
     nothing for in the view must not keep an older whole-word file beside the folded ones (align_files.unlink_stale_gz)."""
     import gzip
@@ -255,8 +271,11 @@ def fold(tag: str, view_out: Path, out: Path, view_dir: Path, usj_dir: Path, met
                                 stats["dropped"] += 1
                                 continue
                             units = [tuple(umap[u]) for u in p["t_idx"]]
+                            through_part = any(pt is not None for _t, pt in units)
                             p = dict(p, t_idx=sorted({t for t, _ in units}),
                                      t_parts=sorted([t, pt] for t, pt in units),
+                                     # the units as the aligner saw them (the parts' letters): what `pairs` counts (part_alignments)
+                                     **({"t_units": p["target"]} if through_part and isinstance(p.get("target"), str) else {}),
                                      target=" ".join(toks[t] for t in sorted({t for t, _ in units})))
                             if isinstance(p.get("prior"), str) and p["prior"].startswith("spanext") and (mm := _PRIOR_POS.search(p["prior"])):
                                 u = int(mm.group(1))
@@ -359,11 +378,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("cmd", choices=["view", "priors", "fold"])
     for f in ("--usj", "--split", "--view", "--view-out", "--out", "--lex-root"):
         ap.add_argument(f, type=Path)
-    ap.add_argument("--tag"); ap.add_argument("--iso"); ap.add_argument("--methods", default="eflomal,gloss,spanext,gapfill,residual")
+    ap.add_argument("--tag"); ap.add_argument("--iso"); ap.add_argument("--methods", default="eflomal,gloss,spanext,gapfill,residual,fnrule")
     ap.add_argument("--min-p-split", type=float, default=0.9)
+    ap.add_argument("--link", choices=LINKS, default=None, help="view: every part (default) or the content parts only")
     a = ap.parse_args(argv)
     if a.cmd == "view":
-        maps = write_view(a.usj, a.view, load_parts(a.split, a.min_p_split))
+        maps = write_view(a.usj, a.view, load_parts(a.split, a.min_p_split, a.link))
         print(f"[target_parts] view: {sum(len(v) for v in maps.values())} verses -> {a.view}", file=sys.stderr)
     elif a.cmd == "priors":
         print(f"[target_parts] priors: {dict(content_priors(a.tag, a.iso, a.view_out, a.view, a.split, a.lex_root))}", file=sys.stderr)

@@ -1,0 +1,29 @@
+{
+ "downloaded": "2026-12-11",
+ "note": "Release archives from Door43, unpacked as-is. Used to remap our alignments' Greek and Hebrew words to UGNT/UHB words (plans/aligned-usj-to-verseobjects.md, step 2b).",
+ "el-x-koine_ugnt": {
+  "name": "unfoldingWord Greek New Testament (UGNT)",
+  "repo": "https://git.door43.org/unfoldingWord/el-x-koine_ugnt",
+  "release": "v0.34",
+  "release_date": "2023-09-27",
+  "commit": "fc95b2b8aad08bb65ab54628ab685413a1139e97",
+  "archive": "https://git.door43.org/unfoldingWord/el-x-koine_ugnt/archive/v0.34.tar.gz",
+  "archive_sha256": "74e5841afcbb96c63150ed53bc128a3142806e1792a1ed0603ccb09073c2b36f",
+  "books": 27,
+  "license": "CC BY-SA 4.0",
+  "newer_unreleased": "master a5cd340785e0315930af555a56e40adfff376592 (2026-07-31) has commits after v0.34"
+ },
+ "hbo_uhb": {
+  "name": "unfoldingWord Hebrew Bible (UHB)",
+  "repo": "https://git.door43.org/unfoldingWord/hbo_uhb",
+  "release": "v3.0.0",
+  "release_date": "2026-08-14",
+  "commit": "74022f0fed012a3ef169886f595dd98e7b200543",
+  "archive": "https://git.door43.org/unfoldingWord/hbo_uhb/archive/v3.0.0.tar.gz",
+  "archive_sha256": "6b93494fe05796858a300c6e474b734e037e9fc2d577ec958ece625f23dd5a41",
+  "books": 39,
+  "license": "CC BY-SA 4.0",
+  "caution": "the release's own manifest.yaml says version 2.1.32, not 3.0.0",
+  "newer_unreleased": "master b3a5dbf6bb7d2874cccf828d38b3e6fd8c231670 (2026-08-25) has commits after v3.0.0"
+ }
+}

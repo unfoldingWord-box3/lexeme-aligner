@@ -1,22 +1,22 @@
-# lexeme-aligner — high-level workflow commands.
+# anaf (package and command: lexeme-aligner) — high-level workflow commands.
 #
 # Wraps the underlying scripts (onboard.py, full_chain.py, onboard_batch.py, onboard_catalog.py,
 # export_lex.py/export_mwe.py/senses_attested.py/export_stopwords.py/export_morph.py/
 # compact_align_batch.py, cross_lang_prior.py) so the six everyday actions don't need their
 # individual flags memorized. Finer-grained calls to those scripts directly are still there for the
-# rare cases that need them — see advanced-docs/architecture.md.
+# rare cases that need them — see docs/architecture.md.
 #
 # THE 9-STEP CHAIN (what "new-language"/"update-language" actually runs — see full_chain.py):
 #   1 ingest  2 eflomal align  3 export(eflomal-only, LOCAL)  4 gloss (bootstraps from step 3)
 #   5 gapfill  6 export(final union, LOCAL)  7 aligned_mwe(LOCAL)  8 senses_attested(LOCAL)
-#   9 compact-alignments(LOCAL)
+#   9 part-alignments(LOCAL; compact-alignments is frozen and built only with full_chain --compact)
 # Every step writes LOCAL files only (a few KB-MB each) — publishing to Hugging Face is ALWAYS a
 # separate, deliberate step (the `publish`/`publish-all`/`publish-span-profile` targets below),
 # decoupled on purpose so HF's 128-commits/hour/repo limit is never a per-language concern.
 #
 # `out/`'s raw per-verse jsonl is KEPT, gzip-compressed (~1/10th the size) — every chain target below
 # compresses a language's own out/ jsonl automatically once ITS OWN chain finishes (steps 7/8/9 — aligned_mwe/
-# senses_attested/compact-alignments — always run first). It used to be deleted; a retroactive fix across
+# senses_attested/part-alignments — always run first). It used to be deleted; a retroactive fix across
 # already-published languages then meant re-running eflomal+gloss for all of them. Readers are gzip-transparent
 # (align_files.AlignPath). No flag needed.
 #
@@ -36,6 +36,8 @@
 #   make new-catalog-dbt              # DBT-inclusive follow-up sweep
 #   make status
 #   make text-strip-report            # bracket/paren clues -> config/text_strip_report.md (see it + config/text_strip_rules.json)
+#   make available-books [LOCAL=1] [DRY_RUN=1]   # published books per language/edition -> dataset/available_books.{json,csv,xlsx}
+#   make aligned-bible EDITION=cmn_cu1 [NO_REALIGN=1]   # download a published edition + build its aligned USJ -> bibles/<edition>/
 #   make clean-out ISO=ceb            # catch-up cleanup for out/ jsonl that predates auto-clean-out
 #                                      # (or CLEAN_OUT_ALL=1 — multi-dataset-safety-checked, not blind rm)
 #   make publish ISO=ceb [PUSH=1]     # safe partial publish, dry run unless PUSH=1
@@ -54,11 +56,11 @@ PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 LOAD_ENV = if [ -f .env ]; then export $$(grep -v '^\#' .env | xargs); fi
 
 .PHONY: llm-align llm-score help new-language update-language new-edition update-edition update-batch update-all \
-        new-batch new-catalog new-catalog-dbt status text-strip-report clean-out publish \
+        new-batch new-catalog new-catalog-dbt status text-strip-report available-books aligned-bible clean-out publish \
         publish-span-profile publish-senses-ubs publish-all _require-iso _require-spec
 
 help:
-	@sed -n '2,46p' Makefile
+	@sed -n '2,48p' Makefile
 
 _require-iso:
 	@if [ -z "$${ISO:-}" ]; then echo "ISO is required, e.g. make $(MAKECMDGOALS) ISO=ceb" >&2; exit 1; fi
@@ -132,6 +134,23 @@ status:
 text-strip-report:
 	$(PY) pipeline/scripts/text_strip_candidates.py $(if $(MIN_PCT),--min-pct $(MIN_PCT))
 
+# Which books of which editions are aligned AND published on HF, per language (not upstream availability).
+# Reads the live bcv-commons manifests (LOCAL=1: the publish/*/manifest.json copies, no network), prints the
+# changes, and rewrites dataset/available_books.{json,csv,meta.json,xlsx}. DRY_RUN=1 writes nothing.
+# The .xlsx needs openpyxl in $(PY); without it that one file is skipped with a warning. See dataset/README.md.
+available-books:
+	$(LOAD_ENV)
+	$(PY) pipeline/scripts/tools/update_available_books.py $(if $(filter 1,$(LOCAL)),--local) $(if $(filter 1,$(DRY_RUN)),--dry-run)
+
+# Download one published edition (text from helloAO + its compact-alignments from HF) and build aligned USJ (zaln milestones
+# around w tokens) in bibles/<EDITION>/usj-aligned/. Chapters whose text changed since publishing are re-aligned locally with
+# align-text (minutes; NO_REALIGN=1 skips that and leaves them unaligned). OFFLINE=1 rebuilds from the downloaded files.
+# Needs the spine (fetch-inputs). See bibles/README.md.
+aligned-bible:
+	@if [ -z "$${EDITION:-}" ]; then echo "EDITION is required, e.g. make aligned-bible EDITION=cmn_cu1" >&2; exit 1; fi
+	$(LOAD_ENV)
+	$(PY) pipeline/scripts/tools/make_aligned_bible.py --edition "$(EDITION)" $(if $(filter 1,$(NO_REALIGN)),--no-realign) $(if $(filter 1,$(OFFLINE)),--offline)
+
 # --- out/ cleanup (opt-in, per-language or --all) ---
 
 clean-out:
@@ -183,7 +202,7 @@ publish-extras: publish-span-profile
 	$(PY) -m lexeme_aligner.export_stopwords --publish bcv-commons/target-stopwords --create
 	$(PY) -m lexeme_aligner.export_morph --publish bcv-commons/target-morphology --create
 
-# --- opt-in LLM-alignment experiment (internal-docs/llm-align-experiment-plan.md, advanced-docs/llm-experiment.md) ---
+# --- opt-in LLM-alignment experiment (internal-docs/llm-align-experiment-plan.md, docs/history/llm-experiment.md) ---
 # NEVER part of the default chain. Everything but PROVIDER=mock spends money (API key) or subscription quota
 # (PROVIDER=cli) — start with `EXTRA=--dry-run`, which prints the prompt and an estimate and calls nothing.
 #   make llm-align ISO=fra-lsg PUBLISH_ISO=fra USJ_DIR=pipeline/work/ingest-cache/usj-fra-lsg STRATEGY=gap-seeded \

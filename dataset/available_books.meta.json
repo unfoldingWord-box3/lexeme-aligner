@@ -1,0 +1,63 @@
+{
+ "generated_at": "2026-12-11T11:39:19Z",
+ "generator": "pipeline/scripts/tools/update_available_books.py",
+ "meaning": "books aligned and published on Hugging Face (bcv-commons), not upstream availability",
+ "manifests": {
+  "compact-alignments": {
+   "source": "https://huggingface.co/datasets/bcv-commons/compact-alignments/resolve/main/manifest.json",
+   "sha256": "5c8003e593921e944ddb92cd2a97f718c5ff7af1140c5182a7a885d33a122f8c",
+   "bytes": 2662210
+  },
+  "part-alignments": {
+   "source": "https://huggingface.co/datasets/bcv-commons/part-alignments/resolve/main/manifest.json",
+   "sha256": "cd9c5202372020017c2077b1f710e7667e4ee425d8e1e3a9e5a26be0259c9a83",
+   "bytes": 4429459
+  },
+  "lexeme-alignments": {
+   "source": "https://huggingface.co/datasets/bcv-commons/lexeme-alignments/resolve/main/manifest.json",
+   "sha256": "10291e5c849975be884a97f9d456114137737db94fd60af4be6ab458c6dd10a3",
+   "bytes": 1587650
+  }
+ },
+ "counts": {
+  "languages": 1808,
+  "editions": 2385
+ },
+ "language_families": {
+  "source": "https://raw.githubusercontent.com/glottolog/glottolog-cldf/072ca0d0410039fb8b779be8fc165bac575d2cda/cldf/languages.csv",
+  "glottolog_commit": "072ca0d0410039fb8b779be8fc165bac575d2cda",
+  "license": "CC-BY-4.0",
+  "sha256": "1a50a393bc81568b656f9522be18aa4f80f38e94309ba6c863d583234adfbb89",
+  "unmatched": [
+   "lng",
+   "osd"
+  ]
+ },
+ "name_fallback": {
+  "mgw": "Matumbi (helloao)",
+  "nkn": "Nkangala (helloao)",
+  "rup": "Aromanian (helloao)"
+ },
+ "no_name": [],
+ "part_only_editions": [
+  "cmn/CMNUN1",
+  "cmn/CMNUNV",
+  "deu/DEUD71",
+  "fin/FIN38CB",
+  "grc/grc_bre",
+  "grc/grc_bre+llm+jev-v4",
+  "heb/heb_mod+llm+jev-v4",
+  "heb/heb_scg+llm+jev-v4",
+  "ikk/ikkpkf",
+  "lug/lug-hm_bib",
+  "lug/lug_bib+parts",
+  "nch/nch_nch",
+  "rei/rei_RPT",
+  "spa/SPABDA",
+  "swh/swh-hm_ulb",
+  "swh/swh_ulb+parts",
+  "vaa/vaa_WVE",
+  "zin/zin-hm_wbt"
+ ],
+ "book_disagreements": {}
+}

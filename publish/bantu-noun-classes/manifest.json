@@ -1,0 +1,918 @@
+{
+ "languages": {
+  "bdu": {
+   "editions": {
+    "bduoda": {
+     "classes.tsv": "89ed17b3f41d5904c1f03983dc393411541866c3bc32275b8a8d4c6c3292fd26",
+     "nouns.tsv": "8be1a3e2621122fd8deb2b0da0c5f9ffcb93e2fa3d51cde27bb6c9feee4dc6d2"
+    }
+   }
+  },
+  "bkh": {
+   "editions": {
+    "bkhcab": {
+     "classes.tsv": "ec9c5ff1f7f6f009a2b58796187dada67e73b64148cb12e3826add8cd49a24c4",
+     "nouns.tsv": "3812799cf641f68cfad1ab13f656b5bb1689f60916a9c3093d9f1dbba6a5204d"
+    }
+   }
+  },
+  "bkw": {
+   "editions": {
+    "bkw_wbt": {
+     "classes.tsv": "84d05b31cefc62f4e2f42b7fa666aca278ca30faebd7b1701af67426f8bcfa03",
+     "nouns.tsv": "aac672a6f9aa46fd7e06081ec079a3512b9aea7e092397a8828f67faf07e63aa"
+    },
+    "bkwpkf": {
+     "classes.tsv": "0ef86afab462e9933fa10d66b41587781b6dedbabf55d89b9f2e054b4ac415a8",
+     "nouns.tsv": "ecea7ecc99fc645690971ad7eab9bcb2a2869b395254a77950bb76a1fb7edb80"
+    }
+   }
+  },
+  "bri": {
+   "editions": {
+    "bricab": {
+     "classes.tsv": "3ed59a9a8406e737d9c1d90e2f027002759a9bcc4f9b33b92a20a8d1935d5f9a",
+     "nouns.tsv": "852d39b25391067fefd5c950c270b413ce4d2682368b03b281d3502cdf740231"
+    }
+   }
+  },
+  "bss": {
+   "editions": {
+    "bss_wbt": {
+     "classes.tsv": "34646f71d4004035760df0ec500a48ca2b9472e7c359dc3eae61770163449337",
+     "nouns.tsv": "d5b4a56bddb06331f842780f1504a4e9df3dc9fb969bd85fafc59b92b80efe54"
+    }
+   }
+  },
+  "buu": {
+   "editions": {
+    "buubdv": {
+     "classes.tsv": "d0785afbc26da2daf2f63be5309c48e3a7323fd2e2c895e37a3a9f2f3d00995b",
+     "nouns.tsv": "ce688fc9b7c7395783a84960e7857afb2e15be21faaa2ea73616bb19109b6939"
+    },
+    "buuwyi": {
+     "classes.tsv": "c3889367f32770aeab15f3409024c348d140fb4dcdcd5a2ab6cac83007513797",
+     "nouns.tsv": "ab072a75225dff2d8240a01959d302fddd883d60bca0d4a6e808f317807f4d9c"
+    }
+   }
+  },
+  "cwa": {
+   "editions": {
+    "cwawyi": {
+     "classes.tsv": "868cdd27990d5bb0659306223fba5bb41734bae4cd39e0efabcc1457a5a1334b",
+     "nouns.tsv": "e52439a97ef2c35859ec9f96bce25006ed210962215f5bae2ee2047a9ff9937d"
+    }
+   }
+  },
+  "cwe": {
+   "editions": {
+    "cwe_pbt": {
+     "classes.tsv": "96b79e17360bb19430b327721f7e5b03dceeba7aaa185e296f9c6a7d18fe652c",
+     "nouns.tsv": "4e8bb2c21054f77f9b9bb4b842caacd705dda4334d0e3bd1980ecb95f2d364fd"
+    }
+   }
+  },
+  "dig": {
+   "editions": {
+    "digtbl": {
+     "classes.tsv": "fea5be5e44ecc0ebfa2ef10f79625dcf6c3d5e1d32ce727d607bbe2aaf526d5c",
+     "nouns.tsv": "fe8578550a6b73bb2301da726e46cb78a3e6a6e1446db76e6c062c94b04430e4"
+    }
+   }
+  },
+  "dne": {
+   "editions": {
+    "dne_twf": {
+     "classes.tsv": "ea83b1965ad61604f7b621b7e1f453783a02889b530a57859cf5f7922a72b9f8",
+     "nouns.tsv": "8339d0c4ecb521d573eb051a2c75fb547f6183d3f5e9d911f8117f1f5c29f128"
+    }
+   }
+  },
+  "dov": {
+   "editions": {
+    "dov_d43": {
+     "classes.tsv": "8df8752b13c5b9d2f2d0e2fc50a245582374070b99872256a7a4306644e66c39",
+     "nouns.tsv": "1f3d194a0b47e958d8f8c625b1133e3a69bd59e1c5bfaffd03f17b065d181f04"
+    }
+   }
+  },
+  "dug": {
+   "editions": {
+    "dugbtl": {
+     "classes.tsv": "8c455c5b2ac7f8d999ac7c271cd41e4bd6dab165bf38eab9d0aab05ccd521205",
+     "nouns.tsv": "ee42a4905787cf70d05ddfca77871c94cf40ef13218caf8bbfbac8167f936d28"
+    }
+   }
+  },
+  "eko": {
+   "editions": {
+    "eko_wbt": {
+     "classes.tsv": "faeb76f3ec5ed93ee4012c3d338654b798d22de12d3fd2ef5cfcb2be3b0e88ad",
+     "nouns.tsv": "119ef63f64969d9458cc91df29aa3395478ed033540b82ac58c50d31cdf00e2c"
+    },
+    "ekopkf": {
+     "classes.tsv": "9808170985fc303d43b0863ff38d1818d70db8df2eefd4ae796a0cd951e8a4e0",
+     "nouns.tsv": "3e64eebfa897a6d38444470e6abefdd12da4cd81545e859db7aebc3ea564f558"
+    }
+   }
+  },
+  "ewo": {
+   "editions": {
+    "ewoewo": {
+     "classes.tsv": "436e8b8f3b58abab66d9206ba8127d29b7e817174fd93bf5d4695c3e902a6425",
+     "nouns.tsv": "01bd1ce9c1016c5db3645d0387adf76db5176674e3b9020a558045e1715dde3e"
+    }
+   }
+  },
+  "fan": {
+   "editions": {
+    "fanpkf": {
+     "classes.tsv": "f90cf4451dffa0da5544bd7f41f6c2ebef80ec157bbc3d0b836b08cddb3142ed",
+     "nouns.tsv": "8d0fa7f8cb738907f317c7e740c78fe526ad57e2319f9bc8dc74e4fe9a40086b"
+    }
+   }
+  },
+  "flr": {
+   "editions": {
+    "flrwyi": {
+     "classes.tsv": "7a01da9563478ff782fa11bb20f5feb02a367b62698433f5cf60e657d8884a62",
+     "nouns.tsv": "c60d6f1df6d216c57799fbefa5ef61e4235019fc385245b47bed05fc19747e9c"
+    }
+   }
+  },
+  "gwr": {
+   "editions": {
+    "gwrwbt": {
+     "classes.tsv": "7e370b359b545a297e12452ec5445fe7c29954ea76f34ff31617674dff32841e",
+     "nouns.tsv": "735bc1d4a40d5bd51bc5e16a03957763ac294a1b8d317b10c127b17a3fd5b0d6"
+    }
+   }
+  },
+  "hav": {
+   "editions": {
+    "hav_2": {
+     "classes.tsv": "1f11083475025a5c714822f47fbd32c1c9c986623e4b2f578ee9f59d24abdc4a",
+     "nouns.tsv": "44320b29513a442f4f1f50d1bfdc4747e48e3092e8bfbf5b6329864619c9c42e"
+    },
+    "hav_tsc": {
+     "classes.tsv": "79f56d7c3cd37e99b9d94e6caf0e8d0e4edd3eb224779b4dd350da044faf227a",
+     "nouns.tsv": "b867b06746650265321ff5c1ddb0407ccd5b33238cf562650a26a43c89bdefa0"
+    }
+   }
+  },
+  "ikz": {
+   "editions": {
+    "ikz_wbt": {
+     "classes.tsv": "7052921d5c4ff3898e91d13b68732eb111d5bd7b86936f22a8c53afbb2b9e794",
+     "nouns.tsv": "cd6e641d4dbebe82b8933349e30a6ef3a870acdddb2377e7abeb7c2616323558"
+    }
+   }
+  },
+  "isn": {
+   "editions": {
+    "isn_ulb": {
+     "classes.tsv": "4f414e65013427bc642e85a10c54ac434626bee7598f817a21fdeb3176397e34",
+     "nouns.tsv": "034b46ab9eb08154826cfae07d9637c9d0914fa42c8ba5ae68d0da4cdadcd1a5"
+    }
+   }
+  },
+  "iyx": {
+   "editions": {
+    "iyx_wbt": {
+     "classes.tsv": "154ceebfbf493408627c919740b435c9fcb8e56787774e5775a69320e037279c",
+     "nouns.tsv": "49c684311216b908527391f96e1373741754f06e4f9e760977cc373ecf6e97b9"
+    }
+   }
+  },
+  "kdc": {
+   "editions": {
+    "kdc_014": {
+     "classes.tsv": "120a125e656c5265bd9d8142da94d07b87ebe97cd2f38ae121bff362ca3d66c6",
+     "nouns.tsv": "5bebf064fda5d34e15073c1f02221484ec6264e7f250a89d35abf560ea50d556"
+    },
+    "kdc_pbt": {
+     "classes.tsv": "b74da665e2a041655f11afb5737c22049ea46955bafd7786dc02bfa3266cb242",
+     "nouns.tsv": "f1cc6f02adcdfd91162b1681901694fc246fef6fe78a5c4ebb96fecf414501b1"
+    }
+   }
+  },
+  "kde": {
+   "editions": {
+    "kde_wbt": {
+     "classes.tsv": "b827661706e16756945675aa7ee7f0cef1409f267b6ea2ff36a5d636edeb2c32",
+     "nouns.tsv": "720dff740792cf415c8a49e7b0ae8bd1a9c1ac78efe9cb4feb8b745befa1ac36"
+    }
+   }
+  },
+  "kdn": {
+   "editions": {
+    "xdnpit": {
+     "classes.tsv": "df3a01faa96300c5f4841fc2b393b63d2aa4e3da0f4611ae8f772ac709b5bf32",
+     "nouns.tsv": "3f40c2b99999d06d9e7468f050068393e862b7199d0458281ad34d0a56da01d4"
+    }
+   }
+  },
+  "kik": {
+   "editions": {
+    "kik_bib": {
+     "classes.tsv": "a7fa84d21524ea3a9671a8632c4818694732dddda30347e25ab16b5766c3846b",
+     "nouns.tsv": "62aa09474f2601615429a6c5ad3ec83ad9fe31868d44a2cc4a76e9bb7d702c5e"
+    }
+   }
+  },
+  "kiz": {
+   "editions": {
+    "kiz_ulb": {
+     "classes.tsv": "2f8c0ba592d4669bb861e575dbb187e75299dfb618fd2b6ba86a5e9a499cb61f",
+     "nouns.tsv": "e315111efe95f944d52839dcfe55d6d53d8992a534f40003e540561d3aebda1c"
+    }
+   }
+  },
+  "kkj": {
+   "editions": {
+    "kkjwbt": {
+     "classes.tsv": "f62249a4f431bc54eb154d63b2bbf5195f5e760ab4247ac1f79aa3ad5970f659",
+     "nouns.tsv": "49cfda784be307d84d836d8cfa2f86994e38dd7855a61a5e3823d8b23d0937e1"
+    }
+   }
+  },
+  "kmw": {
+   "editions": {
+    "kmwwyi": {
+     "classes.tsv": "94e0cf1f7b161f0a6144d5492988da4749dc5a07a628faf4bbb62cfe6b66e33b",
+     "nouns.tsv": "794fdcafbb8a763065977773a8732bb227971cda28b610a84ad6711a95e3caa0"
+    }
+   }
+  },
+  "ksf": {
+   "editions": {
+    "ksfwbt": {
+     "classes.tsv": "b191f4b34fe8c854ca12efb8767f36af745c72e599925de2fdfbf5c35630444d",
+     "nouns.tsv": "c19fec8d4628ab72421132c6ab2328ed9990916b8277ae7f8ab41bd85d930d4e"
+    }
+   }
+  },
+  "lag": {
+   "editions": {
+    "lag_wbt": {
+     "classes.tsv": "992230d9eee13f5e784050ed2849603ecced3cf233acf6359055eb2100198f63",
+     "nouns.tsv": "1d82200e07f68ecf8eae08e8a0e8d4443287b46f96044f46c4d23abd78af377c"
+    }
+   }
+  },
+  "lem": {
+   "editions": {
+    "lemwbt": {
+     "classes.tsv": "aafd53508c6a7d12be03b27d4de234ad272850c6bdd51bd7a8d9d9636b7500b4",
+     "nouns.tsv": "4bd11f2f1981f02049b7840cdda1009a844311477560c4d3f4a2e1771a7cc5c8"
+    }
+   }
+  },
+  "lik": {
+   "editions": {
+    "likwbt": {
+     "classes.tsv": "8d3c417a584158ec20e81b3a9543b74f79792e91e995c25b7530778aec64ab70",
+     "nouns.tsv": "274fdc0f655eb37fb9eb4c2e6d86fb74b377030d87f4d1ddbaaeff1e64e8b45c"
+    }
+   }
+  },
+  "lin": {
+   "editions": {
+    "lin_bib": {
+     "classes.tsv": "0bfca99a41fd76f8d2a1c63b02d95a745cacbfd6fe49ee9c4c70b32d0eaac317",
+     "nouns.tsv": "64dfbe25958695370323131a71ab8aac5a8ce2bf935e1c42d758459e53ca9274"
+    },
+    "lindrc": {
+     "classes.tsv": "227400145298e5978d0329f302cc7e0362c1d62e43b299ac218021d858d77221",
+     "nouns.tsv": "d3ef3505e5416e1fd404c66ae1ce9ef3dcc47d1d0bae7821e21f60cce99ca3b2"
+    }
+   }
+  },
+  "loq": {
+   "editions": {
+    "loqwbt": {
+     "classes.tsv": "4a70dfb9d77d3a22be0b9ade872e5b24e86dbbcc73fbbe0170887cf5df059ac1",
+     "nouns.tsv": "5a9c4039c80cc8ec9ab8b3c84ba9532de01b2525b92488fdfd7ef6e028a6fc05"
+    }
+   }
+  },
+  "lsm": {
+   "editions": {
+    "lsmbsu": {
+     "classes.tsv": "9c25c466c1b41a9534b5ed2cde8e6f6e9914deb5674959205725e59b40ad67bb",
+     "nouns.tsv": "44ebde76ee1dcd53ed5c7115d36dccb45686ba80ce7e84f6554dc0ab0b2dce3b"
+    }
+   }
+  },
+  "lug": {
+   "editions": {
+    "lug_bib": {
+     "classes.tsv": "9f0befc1cbb65b044e99b6f8f043c9bd81f003e67ef2b74a79eae5ea5303427b",
+     "nouns.tsv": "3974e9057480cf3d57394ee2b0faa16028d2426f20a6d547743b113dbd1a8e69"
+    },
+    "luglug": {
+     "classes.tsv": "a1277f530d3e3b3b77b0b05f4d0918b830ac9a3d887aa3eab4587cef8f1eb083",
+     "nouns.tsv": "7f72ea6268c05893c8a5ed795e00b0bf90eb17b7886b9318f836a55d5ba82393"
+    }
+   }
+  },
+  "lyn": {
+   "editions": {
+    "lyn_twf": {
+     "classes.tsv": "0310da4280d44cee3a7d9b5ba6590e0b02de67ba77557d0210810b52a55c7dc0",
+     "nouns.tsv": "46d18dc881e902e22c808fae37d8b1ee2adc5cb27d9ecbc1a86601dbd00a98c0"
+    }
+   }
+  },
+  "mcp": {
+   "editions": {
+    "mcp_wbt": {
+     "classes.tsv": "d49c88bc067bb4abecb8cb0bc783a8f906dd1ef30b1d27445e35202f20c57867",
+     "nouns.tsv": "71ff7618f6f53e84fc90389cdde4c0b5fea11d6e617ed0e184fd6abdc15315a3"
+    }
+   }
+  },
+  "mgh": {
+   "editions": {
+    "mgh_wft": {
+     "classes.tsv": "38ab0865fe2adc262b9d42e90d81c8d1d35aaddb3590e7fc7077573e3177db21",
+     "nouns.tsv": "228090113ef3140f2370ff3599b5168343b41937e14c67bb34c70fe864ea0849"
+    },
+    "mghwbt": {
+     "classes.tsv": "8f8987e5eec4bbfa5610c8e51ade4764b21fbfdea3d2ba614f38f9c0e72bec57",
+     "nouns.tsv": "ad66c971990ef96a4b88c315da41aca7d77b4589ee39c949666c65a50b05994b"
+    }
+   }
+  },
+  "mgq": {
+   "editions": {
+    "mgqwyi": {
+     "classes.tsv": "3068290fdccbe3cc9c544a9402bd9f102b6dc6909573997dc82fb725506f05f8",
+     "nouns.tsv": "1ab24d6dce54cfd065e7a60fc039603fe7f0877c8498c13bad2fbfafb6f40aa7"
+    }
+   }
+  },
+  "mgv": {
+   "editions": {
+    "mgv_twf": {
+     "classes.tsv": "74817ed0d63d5c988bf877972e68f8842d818b54fc05a4464a601d9270d1a325",
+     "nouns.tsv": "5a6ecabef75c957efa76d4cd92136dbbf54f4b0c62308b77c8c3db0c4ededfca"
+    }
+   }
+  },
+  "mgw": {
+   "editions": {
+    "matumbi": {
+     "classes.tsv": "f5a98f41ec646ed55c5306cdbc3002f9ce8e119cc4b7150293628b5d87456a78",
+     "nouns.tsv": "5493e03e155159b0639681e1ca0ce0681506ba5a54121c6e6d3e0ef6f14b5967"
+    }
+   }
+  },
+  "mkw": {
+   "editions": {
+    "mkw_wbt": {
+     "classes.tsv": "231f2bffc8c52722b40f5fe17b797322a868e59b8c22802bd5b211dae2da79d2",
+     "nouns.tsv": "cc41c7920034acbde105677f3d834673604ecb2fddc8aae5a684dfd31e024cc9"
+    }
+   }
+  },
+  "mlk": {
+   "editions": {
+    "mlkbtl": {
+     "classes.tsv": "32aef985e593885ca5d2dfd835c340269d55e622d4cf29b8c9e37a8ad714803a",
+     "nouns.tsv": "391163e54c1c6c452f7f8c4fcc847698034bf6c00efc5f42edd0093aecf758d8"
+    }
+   }
+  },
+  "mpa": {
+   "editions": {
+    "mpa_twf": {
+     "classes.tsv": "f0dd0395758d3b435bb0e2306b2573a878780c4c11d32ce7247e184dcc2c7a27",
+     "nouns.tsv": "6bc0d5c103219a354844b51099344a1b4ab884f38cda441e6fe9ae3bc84c7da9"
+    }
+   }
+  },
+  "mwe": {
+   "editions": {
+    "mwe_pbt": {
+     "classes.tsv": "5777deba89564fa9366d64289301a78d6a635820660b927f3df69573eaaa6a41",
+     "nouns.tsv": "19233285ed6790b51e607b1266eb6e9642242ccd39ca8d7cfe97cb2bfd26b2dc"
+    }
+   }
+  },
+  "myx": {
+   "editions": {
+    "myxbsu": {
+     "classes.tsv": "e79df07d6759a6b9d9745cccee9e17262c7b7c223e39d850fbe89795e9bcb82b",
+     "nouns.tsv": "270ec6d3af88d853d513df2b535a70749645132fcc13402b5dd42473b0465547"
+    }
+   }
+  },
+  "nde": {
+   "editions": {
+    "nde_bib": {
+     "classes.tsv": "598f4541e6b54d0a3c1e4ad9405742dd748d597e0c922dd29e2bf003757e2110",
+     "nouns.tsv": "d0922624c75b3793c3b7df7098d50ee462fe8d54e9165aadf98b6b2edf9c155d"
+    }
+   }
+  },
+  "ndg": {
+   "editions": {
+    "ndg_ulb": {
+     "classes.tsv": "142b92f699453ecaa0278bed2aae76b48ba51863dc484228e563286632fe74b8",
+     "nouns.tsv": "f6c9b41373d0865ed198ba088e261e9b6bc49c6d8023f865585fdb5580317297"
+    }
+   }
+  },
+  "ndj": {
+   "editions": {
+    "ndj_twf": {
+     "classes.tsv": "335928c69714d4151e08e9af9246cb85603b5e2de3ad07533bd1c6d65eef4efc",
+     "nouns.tsv": "b7ca6fdb469db4b915003463acefd821c7438e4c1a18c19b622c0d2463d43a00"
+    }
+   }
+  },
+  "ngp": {
+   "editions": {
+    "ngp_twf": {
+     "classes.tsv": "c11b01b9656ddf1c8debcafd125111567dcf22caf3b5a7a38093b9f5248b3ede",
+     "nouns.tsv": "d1b278c6107f3da8cd84d24e4f4e0c36efc83ba89e3b49b2710810e318c62995"
+    }
+   }
+  },
+  "nih": {
+   "editions": {
+    "nihwbt": {
+     "classes.tsv": "480b773a0e5738ee12ecd6da42f43985ff1ba308b2c0aa36e7e0d0294e4c6ae5",
+     "nouns.tsv": "94cce9d47595016cf870911ae03d7b54ccc5333480578804eea6c020861f47df"
+    }
+   }
+  },
+  "nkn": {
+   "editions": {
+    "nkn_2": {
+     "classes.tsv": "cf68f7c50178fa29c8027f5fb4b31f6fba03bc5d064c4a7adf390cb544400d78",
+     "nouns.tsv": "7f181644ef0bb52e64a4a794664cda7dd9dfd2a99a8628a61830dee71528cb5b"
+    }
+   }
+  },
+  "nnb": {
+   "editions": {
+    "nnbbsu": {
+     "classes.tsv": "916b602b3f05f79a8b4fe98ecef7f3b2b508aac37477b956c8c0dd03f3fce9c2",
+     "nouns.tsv": "9c62cff0a3460f0e4a12bea9245dfff2e795c8f8371c90e49cf9aa2f0bf6d234"
+    }
+   }
+  },
+  "nnq": {
+   "editions": {
+    "nnq_twf": {
+     "classes.tsv": "00c300371f6539aa5c0b74be1a1eb80eeb1b093fd904e9c6e1520de106637587",
+     "nouns.tsv": "392a8ee6da6e2337edeac8669ee1457abf8d91f466760af7dcc37bfbff855376"
+    }
+   }
+  },
+  "ntk": {
+   "editions": {
+    "ntkwyi": {
+     "classes.tsv": "9baf42bad4cf4d32fb288f94c22ea7c6b6f6dfdfe0fe5d965289992693e8edb7",
+     "nouns.tsv": "e4fe3fda722935d31cb0d2b81e32f0475c7e044327d9c8ede01072e7d6ee2f61"
+    }
+   }
+  },
+  "nuj": {
+   "editions": {
+    "nujwbt": {
+     "classes.tsv": "c1c5c3397007e0a4528c7f2e480c3309e95297d2b7d7fe821b406393fdd5effb",
+     "nouns.tsv": "dd02fb030873b0fba8ecdb05a9c1ffba8038d69497ea26920c3d130d13658097"
+    }
+   }
+  },
+  "nww": {
+   "editions": {
+    "nbvl": {
+     "classes.tsv": "aa984d2d76454d1e41f84d7562b6ed63537d33106379dfba6f2b30b23674de88",
+     "nouns.tsv": "e4c1872cee30f19cfe5995a008f2f9951ab14f0124818ed2f062ca29e6b4e6cb"
+    },
+    "nww_twf": {
+     "classes.tsv": "1835bda7d9e0ebbe18e0acb1464ff5fd861251a16243434d86e303b2aa8b2c9d",
+     "nouns.tsv": "0cef486f8df01a4ea46782e4ec402f1404f79d88d2eee1ef221686c1866aa232"
+    }
+   }
+  },
+  "nya": {
+   "editions": {
+    "nya_bib": {
+     "classes.tsv": "3c36827c264284f9fcf9f867e7f3cc511639512983ad1fb0a2130b9f73c321bb",
+     "nouns.tsv": "3eebdd51e0207e9f2d13048254435db5e9cf626f9154f525a249234f502589ea"
+    }
+   }
+  },
+  "nyf": {
+   "editions": {
+    "nyfbtl": {
+     "classes.tsv": "361377ee827f6940d770f6c5702d8ff9b3224423cef90ec85b4dc19f3d208a0e",
+     "nouns.tsv": "851fe7466548f932787c252b1976247984a777b1c4ded2215d96502c3f6af60c"
+    }
+   }
+  },
+  "nyn": {
+   "editions": {
+    "nynbsu": {
+     "classes.tsv": "a80ce971227b6785d8952c5a15766f1191e8c3943f70b0a4ce0e9b5f1cbfc7d3",
+     "nouns.tsv": "eb55210dc0d5dc8304f420990242ad6dfafad1a949d662103ba9de76f399aaba"
+    }
+   }
+  },
+  "nyo": {
+   "editions": {
+    "nyobsu": {
+     "classes.tsv": "b3c866aa411969b7a50b41308f9de53d835638c0b1d53aa042e754548b83cab3",
+     "nouns.tsv": "f5d1145b24d675c26d45e231a1d1f66fe91472846257ad0fb4c47d0ab9b2782c"
+    }
+   }
+  },
+  "nyu": {
+   "editions": {
+    "nyuwyi": {
+     "classes.tsv": "f3e7f81ad5f363448bbcdca97af4a2fddd450020f3046e422428a62535a3ad41",
+     "nouns.tsv": "348dd62a5048e26d12c149bcdf4bd2685bd64a609f697d56485314693745fed1"
+    }
+   }
+  },
+  "pae": {
+   "editions": {
+    "paeact": {
+     "classes.tsv": "fcbe5d075afc0d67292c53850f635de369ce55305d388dd6b34420bf3b8fae39",
+     "nouns.tsv": "67fc5ba2cdf52cf8872dd6d9c92e074845a32575db7a33e9556710a68ac56ad6"
+    }
+   }
+  },
+  "pkb": {
+   "editions": {
+    "pkbbtl": {
+     "classes.tsv": "c1ed99b3e1a680f401a643315ae2ecfb330838e5ed6e4c18b79d5629fd163335",
+     "nouns.tsv": "4dc64aaa7b80af4231092bb92a87e1a7a4ff4b3768464b4ea9790281bd2f0fc6"
+    }
+   }
+  },
+  "poy": {
+   "editions": {
+    "poy_pbt": {
+     "classes.tsv": "4b1db0e0dfd40c65ab1a7037c6ff85040e4db1d15e0a08fe602c69b5d2f3de6f",
+     "nouns.tsv": "8901a95c429f6b3d9a6bb629f78eb8f00b6c3ccbc58b3f478c9f6fa36412e107"
+    },
+    "poypnt": {
+     "classes.tsv": "d8375a01d165c225fc3095e491c70af77bc2da405d454ce1b5235e088dcd6c56",
+     "nouns.tsv": "11004654848384368f6ba1ec38ccb2f102fec97760a86ab7b0f6e92906ee4f39"
+    }
+   }
+  },
+  "puu": {
+   "editions": {
+    "puubsg": {
+     "classes.tsv": "83b970456a8cc30a234040c9ad281c527646041861f77ec43f82808b1ecb644c",
+     "nouns.tsv": "aff0cce92bf314bec2ac13f81ef76f4aaf8504dc27897b86df7c5966327b2fd3"
+    }
+   }
+  },
+  "reg": {
+   "editions": {
+    "reg_ulb": {
+     "classes.tsv": "624bccb392b954c369250b77f5c841f4198e0837bfeef8d8b57eda9f2826a237",
+     "nouns.tsv": "1033e5edb3359cb0cfda64d80f3524ea0830ff4c4f3551001b52e004a220fe46"
+    }
+   }
+  },
+  "rub": {
+   "editions": {
+    "rubwbt": {
+     "classes.tsv": "04cc3ea1db037023b9d24766a4980bbab4dda14863bea1eb32ec483a0e022052",
+     "nouns.tsv": "589b28d702d183ca367424f3bdf3d6eaa4813a703acbff5ee70f97cab77f1358"
+    }
+   }
+  },
+  "ruf": {
+   "editions": {
+    "ruf_pbt": {
+     "classes.tsv": "52e7a496fbc283e4fac43d13a466e7f7bfa4ca78fac67f1a48ba2f6ad5b38911",
+     "nouns.tsv": "152a869dcf15b355b5e67e834393482f3f6a32e321be748f11cbe7dba5f7aa9c"
+    }
+   }
+  },
+  "run": {
+   "editions": {
+    "okcb": {
+     "classes.tsv": "35a90145d6f221afb24533052094c48a6141b359b9bfaf45ef289c3dadc3ce33",
+     "nouns.tsv": "a3b6a3f943090c4941057d9cddc137118be0e97539b17042b0e8d7f5c1e4c5e2"
+    },
+    "runbsb": {
+     "classes.tsv": "72c84561ec5aba04eb991c6b2273120349d929162d1659d4dd1e8447fe75b0d0",
+     "nouns.tsv": "c29c61be9dce6b894013e113fd57283ade6711d07948037a9e9d7dd6edc69403"
+    }
+   }
+  },
+  "sbk": {
+   "editions": {
+    "sbk_ulb": {
+     "classes.tsv": "c3e9e054050cb04039068ec12d1733f1135313192cc776187dde17ee5ad451c9",
+     "nouns.tsv": "4381a964e92bc680ff4d1b07f5eea1298fed4781e3d5cad1b40007e3f4c49c82"
+    },
+    "sbkwbt": {
+     "classes.tsv": "5f62c69c031f6293b63e9b50022372331d9eb2bab6c71cc2641a96dae191ea68",
+     "nouns.tsv": "14631ec3f94ea52a29c7b47ef1cf2ee2d1b7e9ee7a3ceeb4cc885a34cbfa1abf"
+    }
+   }
+  },
+  "sbp": {
+   "editions": {
+    "sbpwbt": {
+     "classes.tsv": "816992d69088265ebd56d900342f0d1c6d574ad62fb94f9c02f234cad12bb218",
+     "nouns.tsv": "dbdcb5e61a5c274ac0438fc04466bc8e7cec00c43851efc7bf5d3cbbc382d838"
+    }
+   }
+  },
+  "sbs": {
+   "editions": {
+    "sbs_doo": {
+     "classes.tsv": "9bbcd0e40315b08608d1b3ef43da99636409a285c6ecede75555eff7dbde70bf",
+     "nouns.tsv": "529e2cba29623a32bd99f072f91e2c402b43d36a0aad0a975c67db1a7d5a8172"
+    }
+   }
+  },
+  "sby": {
+   "editions": {
+    "sby_twf": {
+     "classes.tsv": "1b15bc958130aaa1bc5892ec6a79008a89653ed48113a77978ad8d29a2f5878a",
+     "nouns.tsv": "37d6b6659cd4028cd19403d40823b6774833a58ad7c3fcb5c198e2eaf6251c4d"
+    }
+   }
+  },
+  "seh": {
+   "editions": {
+    "seh_wbt": {
+     "classes.tsv": "975279ec772fae7205bcf414b5a1fa0539b8f5e43410798bce3af0c6cb2828ee",
+     "nouns.tsv": "6a95f9b61ff7eb7c04d82aff78442206215f0fdd0cd575c752bddac42f242e0e"
+    }
+   }
+  },
+  "shr": {
+   "editions": {
+    "shr_buk": {
+     "classes.tsv": "9da5f9d8b1de9367ba9c13cb357fc67abbf5cee1151368b8196c25dec96f1f20",
+     "nouns.tsv": "3b942954ddbc534afa1d6e28a83335267f11ca62f8dceb5942e101cf8bd34eeb"
+    }
+   }
+  },
+  "sna": {
+   "editions": {
+    "kbt_sna": {
+     "classes.tsv": "2e14206961666654853e14730f9b3b63cbb4ca9d8790715640068821cd9af0e0",
+     "nouns.tsv": "f2355ab4b31c32b9e665bc28900d582fe7d496d64e29d312d5ef2ac5eb2a0d39"
+    },
+    "sna_bib": {
+     "classes.tsv": "1c7b34ad6640b9f3929beece8dafcccf0fa22fc6989d90bacb02d330989d2512",
+     "nouns.tsv": "5fbe479bb35f6564d5be039cfbd3ce3de2dbafeddf82e17f60e83fca80a9c6bc"
+    }
+   }
+  },
+  "ssc": {
+   "editions": {
+    "sscwyi": {
+     "classes.tsv": "1bf7e1535cd376e6586198145bee4d15c03716a62af0a0586d6298cb19d6e5cd",
+     "nouns.tsv": "122e82b774441090f8bd5372de232a22c2de96f839dcc87e803fa29f262da953"
+    }
+   }
+  },
+  "swh": {
+   "editions": {
+    "swh_bib": {
+     "classes.tsv": "4f0de81b647342f842f897a7bc3ccce50baacba1ce533b4b030a342c3ae310de",
+     "nouns.tsv": "81a4e5cb1ed57e75efd524a235afa8d2092fcb53946a59d409eb8e0b12e7185b"
+    },
+    "swh_onmm": {
+     "classes.tsv": "a138ba4231f3cece73d7919a43dd4cda9ed9f9ba724532d315b6d733e68fc213",
+     "nouns.tsv": "4502a926c4c021b1abb23c1c49b23c60564ffb83a3f564b14623bb623d815a5d"
+    },
+    "swh_swa": {
+     "classes.tsv": "1c19e497265bef460c6067f2921515633c0db8d4321760dfaf38be78b65acd23",
+     "nouns.tsv": "97270e06ad046e9f72bc92f0efba240a12e33303f54793556a2ae7615845cdd4"
+    },
+    "swh_ulb": {
+     "classes.tsv": "dc42c0e6ccc767e8e7fa1dfcaa5197028d1cb2f4436072a1a6a1da2b4f3a5c2b",
+     "nouns.tsv": "019e20f5facc9893f4b68cd021a65f467020a434f4472ddfb000b24ab0fd6b78"
+    }
+   }
+  },
+  "sxb": {
+   "editions": {
+    "sxb_wbt": {
+     "classes.tsv": "16602335fde6b4f0dd54cbc380eb3fa578f4802cbde050e74ca5568ddc1c88ee",
+     "nouns.tsv": "d3f018f45849975e7a7101d81ecb4fdac96acba28ea6300a48833f136eddb450"
+    }
+   }
+  },
+  "tap": {
+   "editions": {
+    "tap_twf": {
+     "classes.tsv": "c566641cce1605f402916b34409b773ccb2490806233618cce90a2b15db73632",
+     "nouns.tsv": "065a5fd90812d28a396eacd571b14cc67d9d86fa945a155df6db4769bb143890"
+    }
+   }
+  },
+  "thk": {
+   "editions": {
+    "thkbtl": {
+     "classes.tsv": "40ccb8e074513dc1b1c84b6666ad2e7b87450624a5959322f16e97a4def0ed90",
+     "nouns.tsv": "892b98a3372ff5a0409c419ae7e39e39b5eb2b780e2f95f234dce603f8dbf4ba"
+    }
+   }
+  },
+  "tke": {
+   "editions": {
+    "tke_wbt": {
+     "classes.tsv": "865de539a69fd9ef4634c3780bd97f0e1397642fdc3d835c7606dbac03ec47d4",
+     "nouns.tsv": "a6f5af511f379304d1a1f2a15e3abbff687b5d72e96d04ef581b675348cf6649"
+    },
+    "tkepkf": {
+     "classes.tsv": "f6579ff157818ed8fda0ce8748fc90c04466f3a209c99b4e106f9d7c31df794d",
+     "nouns.tsv": "5df17020991c6ae39629c086a7331158bd6354626cfa0b1bf6a4e94d2204fdc8"
+    }
+   }
+  },
+  "tlj": {
+   "editions": {
+    "tljwbt": {
+     "classes.tsv": "54f0fdb32b6c2cc17ffa66b8274bb632e22113f3523a12525422259bc58da411",
+     "nouns.tsv": "5eadff1e418525778551965e2ab8a41a6a5a40dc7656db8407495a9c15ebcaf5"
+    }
+   }
+  },
+  "tll": {
+   "editions": {
+    "tllote": {
+     "classes.tsv": "0145611b615a20e513f86b22e505c387591942f21766f726692c6ce0f5836daf",
+     "nouns.tsv": "9aef2c61ccac9d9c31d75ecab88de4ae4541bb88c36646a148b18b1254c1c3d5"
+    }
+   }
+  },
+  "tsa": {
+   "editions": {
+    "tsawbt": {
+     "nouns.tsv": "8b7f731bf1972d9bfca812c8ff8178a388147ab8667152f9b98404186bf7917c"
+    }
+   }
+  },
+  "tyx": {
+   "editions": {
+    "tyx_wbt": {
+     "classes.tsv": "8a89cc48a5b9a0cfaa8cf35515b89727e6a273589f2049607e7143d97476c9fc",
+     "nouns.tsv": "bc21e57f269f38a5efc0c9a837851609b4ab21cac5ea8101b2f3e7bd0f3a39a3"
+    }
+   }
+  },
+  "vid": {
+   "editions": {
+    "vid_pbt": {
+     "classes.tsv": "d0f77e53a96c4e8e5e131d1640e99343c47b3d362b265f7aa4afc413776b3fb4",
+     "nouns.tsv": "1175d81ffbea734fd26786fd84f0104cde9a6866e17e0aa35ae63acfa956d987"
+    },
+    "vidunda": {
+     "classes.tsv": "f4658940dbab2b476226c277b0b0181e7cf6e8ea1aacc573c412c14deb7cc6b1",
+     "nouns.tsv": "665fba5cb8c5520fec716e35ba9e7b6d30f766591ca325e5107573a8c636d3b3"
+    }
+   }
+  },
+  "wbi": {
+   "editions": {
+    "wbi_ulb": {
+     "classes.tsv": "1e37a77f13c2f78e4a499020553771a55bf752c504aab6dce8a8c220ba2b8d10",
+     "nouns.tsv": "031fa56c6e71b97e23cbb8840270ed9546301076815f8a76607d1ba3cef7d939"
+    }
+   }
+  },
+  "wmw": {
+   "editions": {
+    "wmw_wbt": {
+     "classes.tsv": "3caf8cc16556fa95c75663305d6eed330a63b607f6fbe4d00e33f4be3d46668c",
+     "nouns.tsv": "75550f70f9337871fa13e41ff48b7c0c6bbf02593489d85adf157bffb50fc423"
+    }
+   }
+  },
+  "xnj": {
+   "editions": {
+    "xnj_twf": {
+     "classes.tsv": "1aed9baac2d4c50dd91d4908ee035ec7731b18432fc78bb3345632604b21fb19",
+     "nouns.tsv": "6ecbec067b2a69715c6b131ba42a1a569dba63c67b170848fd000fda57a6daa9"
+    }
+   }
+  },
+  "xog": {
+   "editions": {
+    "xogbsu": {
+     "classes.tsv": "19bfdc6796299da3cfeb69c384690857cfd70342ffd39509f7cbf0e49bfad140",
+     "nouns.tsv": "3abedad543f9101e23b928683e47e911cd4fb9a69053c3f3fd786ce390a72be5"
+    }
+   }
+  },
+  "yaf": {
+   "editions": {
+    "yaf_tsc": {
+     "classes.tsv": "370a1b2d84a6a04f58527835baa2c244f25b4cca74fe42acb07cc3f856a111eb",
+     "nouns.tsv": "05e9a1e18d1a765635b8ac1e8b873fdc15cbc81924a5345961c1d4ea8ab165c5"
+    }
+   }
+  },
+  "yao": {
+   "editions": {
+    "yao_twf": {
+     "classes.tsv": "f69a1eca0da5f004f57803a49bf053b1c92afbf9d672e3a1be10819f4ad7789e",
+     "nouns.tsv": "3f1dae2a8d99404337e2b102a3cdb352a9ce79c2c331b6f82b5e86db3ebf05d3"
+    },
+    "yaopbt": {
+     "classes.tsv": "80df452814aaf1cb4ab002c9c8200be7f0651f4648dd79f41f2bf2054f8ba7c4",
+     "nouns.tsv": "84a983358f554dcbe8097e4f3eefd2167330212abbd0cc17f729ee40a3f2135a"
+    }
+   }
+  },
+  "yns": {
+   "editions": {
+    "yns_tsc": {
+     "classes.tsv": "1f20b14f3a2b499f605bc2c78f0acc1fde5bcc650f5eaeb5cc196b4a47c27dd1",
+     "nouns.tsv": "f4e067216fe52e35cc32f963be07ebb8092f133938a01cf02e3694b599ed9268"
+    }
+   }
+  },
+  "yom": {
+   "editions": {
+    "yom_bib": {
+     "classes.tsv": "5f58f2de7e54b35bff8827c04497c2354d123a71d76e4cd37429bf4431c8ef50",
+     "nouns.tsv": "6655ee2dcce6d8fd85dd2228699bb4fe892d1d0135f27c1a7049b0b340572eab"
+    }
+   }
+  },
+  "zaj": {
+   "editions": {
+    "zaj_pbt": {
+     "classes.tsv": "ea1b928867c4c5a82c0ed34461b4305b1fd4a0c5d6fbe0011fc1bccecc6a3301",
+     "nouns.tsv": "080943b53027d8296fdb265b061b256a710bc75779000643e9e65673496cc4d7"
+    }
+   }
+  },
+  "zak": {
+   "editions": {
+    "zak_wbt": {
+     "classes.tsv": "e3b17ab6ee15d15f21e558890c2a5359baa04470d7033d80f73efe4ce0d52ef1",
+     "nouns.tsv": "01b48ef90adaa706c8ef472b99bb7c44d3b698eeae45acfdefce52909f9f0836"
+    }
+   }
+  },
+  "zga": {
+   "editions": {
+    "zga_mul": {
+     "classes.tsv": "3dc4e6c0095f7c9ce571348f03c6fa0663d26b7e93d274d27f6f7123a5d932e6",
+     "nouns.tsv": "b25977d41f9c2199dc3ca370ece7f77d053bb57864da23e968d7a5f292bbbe8b"
+    },
+    "zgawbt": {
+     "classes.tsv": "80ccaa881e2f8b39547e429e50b0265d79219a59f67cecda6938a8cbb92b0d85",
+     "nouns.tsv": "78f88812f3da4a4704f8db08ed75787d160f58ca3a8451db42afa2dd3d1066fe"
+    }
+   }
+  },
+  "zin": {
+   "editions": {
+    "zin_wbt": {
+     "classes.tsv": "be9a797c5449a6c25cf98444dbaf115d22c125053bce2b0763bd318510f0131d",
+     "nouns.tsv": "3036a0b2946f0d8630223e802e12070dd62999f21e004b5e57761f602ee99cd3"
+    }
+   }
+  },
+  "ziw": {
+   "editions": {
+    "ziw_twf": {
+     "classes.tsv": "6d8cd08540a0004ff62995dccd675fe32f13f99926a0dcbfc1a4c168a6a77072",
+     "nouns.tsv": "7b0f4d7e12160a822e6b300b5bb22456078cd73091388159cadcee6b33d04e71"
+    }
+   }
+  }
+ },
+ "run": "noun-cut run 6 (accepted 2026-11-30)",
+ "schema": "bantu-noun-classes/1",
+ "shared": {
+  "README.md": "cf3955440656e46e830f1c68630a87aba7b7bb09d75cfcbececa3ea48cd61223",
+  "bibliography.tsv": "4a8f0ab91fb9b3eaebab1d4b6f993c1a67115d4704797c82a6742f3d8f0ba92a",
+  "editions.tsv": "9054d2f5586e67e6d83c6a3ef9ff57bed80557cd2de7744dd10a9a38804c5269",
+  "family/bantu/classes.tsv": "57569653ef0743d13ee557611e4ccfef6377b6d16e3e69317caa928a07f445f5",
+  "family/bantu/classes_by_language.tsv": "2d830be3475f5646eebcaeb8dd9c900faf4bf24bfa272b3d6a6de0165a6f7c67",
+  "family/bantu/classes_overview.tsv": "68a1edee8c1d0de1b870de87afd178dbfd45891ea89b3490201c780a0419517c",
+  "family/bantu/nouns_by_source.tsv": "13fbef03d9ac862f6f9801f12ab3b9b847984275d286fa3ae77591c0e9c871e4",
+  "family/rows.tsv": "b4159d2062da6c32768f1fbbbddd9939ad265598ab4ae0d89ee4f35827fae4bc",
+  "family/slots.tsv": "b74d587cbe11fb2d12c759536ce863d9c9b51a63b41b8a33a6613c0617f87ed4",
+  "family/sources.tsv": "1761da270d67fb33f44e5fb06b5410851e15384612648fed16cfa12bd99199a0",
+  "family/switches.tsv": "605223e0d2952259c5afe30e72a858d7335984c7f8eb367bf4925c271ad2965b",
+  "family/tests.tsv": "6c4eafb2ed08b72441e6a3214453235fd3b53575f0b0e3513da792b0e76c8d32",
+  "grambank_noun_class.tsv": "3a5e9353c6ee2908e64b2f0652c9d39f7b420de0df98ac956a7519d3e331c67a",
+  "languages.tsv": "00d5bbe180ffd9be015e60b1ff064823dfa91f19cb6870e088b17ca62b91f718"
+ },
+ "snapshot_sha256": "2be8eabaa1d531c4470bfb3d2158d09a3c89fc70a5f944c14d7e8c674f0d24c5"
+}

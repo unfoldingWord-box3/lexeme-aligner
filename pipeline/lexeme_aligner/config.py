@@ -3,7 +3,7 @@
 This is the aligner's only coupling to its host layout. Defaults point at the repo's `pipeline/`
 directory (spine.db lives there, gitignored — see config/PROVENANCE.txt); set the env vars to run
 against a different spine, published bcv-commons datasets, or a spine built from STEPBible+MACULA.
-See advanced-docs/DATA.md. Repo layout (2026-07 reorg): `publish/` (staged HF datasets), `config/` (small tracked
+See docs/history/DATA.md. Repo layout (2026-07 reorg): `publish/` (staged HF datasets), `config/` (small tracked
 config/pins), `pipeline/` (this package + vendor snapshots + transient `work/`).
 
   ALIGNER_SPINE_DB   original-language backbone (spine_words: book,chapter,verse,idx,surface,strong,lemma,morph,is_content)
@@ -31,6 +31,21 @@ _REPO_ROOT = _PIPELINE.parent
 def _p(env: str, default: Path) -> Path:
     v = os.environ.get(env)
     return Path(v) if v else default
+
+
+def _first(*paths: Path) -> Path:
+    """The first path that exists; the first one when none does (a clone without the sibling projects)."""
+    return next((p for p in paths if p.exists()), paths[0])
+
+
+# Sibling projects, read in place where they are checked out beside this repo (all optional: every reader falls back when the
+# file is missing). geza = the original-language project (formerly bcv-query; sections shoresh, alim, datasets, anaf-query).
+# Since 2026-12-08 its MACULA builders and databases are in datasets/macula (before: shoresh/macula).
+_SIBLINGS = _REPO_ROOT.parent
+GEZA_ROOT = _p("ALIGNER_GEZA_ROOT", _first(_SIBLINGS / "geza", _SIBLINGS / "bcv-query"))
+GEZA_LANGUAGES_DB = _p("ALIGNER_LANGUAGES_DB", GEZA_ROOT / "resources" / "languages" / "languages.db")
+GEZA_MACULA_DIR = _p("ALIGNER_GEZA_MACULA_DIR", _first(GEZA_ROOT / "datasets" / "macula", GEZA_ROOT / "shoresh" / "macula"))
+AUDIO_SYNC_BB = _p("AUDIO_SYNC_BB_DIR", _SIBLINGS / "audio-sync" / "downloads" / "BB")  # audio-sync's fetched chapter cache
 
 
 # The MACULA-ONLY spine (no BHSA-derived columns) since 2026-10-04. pipeline/lexeme-spine.db (the previous spine, BHSA columns included) and
