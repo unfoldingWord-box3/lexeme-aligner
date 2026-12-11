@@ -37,6 +37,7 @@
 #   make status
 #   make text-strip-report            # bracket/paren clues -> config/text_strip_report.md (see it + config/text_strip_rules.json)
 #   make available-books [LOCAL=1] [DRY_RUN=1]   # published books per language/edition -> dataset/available_books.{json,csv,xlsx}
+#   make aligned-bible EDITION=cmn_cu1 [NO_REALIGN=1]   # download a published edition + build its aligned USJ -> bibles/<edition>/
 #   make clean-out ISO=ceb            # catch-up cleanup for out/ jsonl that predates auto-clean-out
 #                                      # (or CLEAN_OUT_ALL=1 — multi-dataset-safety-checked, not blind rm)
 #   make publish ISO=ceb [PUSH=1]     # safe partial publish, dry run unless PUSH=1
@@ -55,11 +56,11 @@ PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 LOAD_ENV = if [ -f .env ]; then export $$(grep -v '^\#' .env | xargs); fi
 
 .PHONY: llm-align llm-score help new-language update-language new-edition update-edition update-batch update-all \
-        new-batch new-catalog new-catalog-dbt status text-strip-report available-books clean-out publish \
+        new-batch new-catalog new-catalog-dbt status text-strip-report available-books aligned-bible clean-out publish \
         publish-span-profile publish-senses-ubs publish-all _require-iso _require-spec
 
 help:
-	@sed -n '2,47p' Makefile
+	@sed -n '2,48p' Makefile
 
 _require-iso:
 	@if [ -z "$${ISO:-}" ]; then echo "ISO is required, e.g. make $(MAKECMDGOALS) ISO=ceb" >&2; exit 1; fi
@@ -140,6 +141,15 @@ text-strip-report:
 available-books:
 	$(LOAD_ENV)
 	$(PY) pipeline/scripts/tools/update_available_books.py $(if $(filter 1,$(LOCAL)),--local) $(if $(filter 1,$(DRY_RUN)),--dry-run)
+
+# Download one published edition (text from helloAO + its compact-alignments from HF) and build aligned USJ (zaln milestones
+# around w tokens) in bibles/<EDITION>/usj-aligned/. Chapters whose text changed since publishing are re-aligned locally with
+# align-text (minutes; NO_REALIGN=1 skips that and leaves them unaligned). OFFLINE=1 rebuilds from the downloaded files.
+# Needs the spine (fetch-inputs). See bibles/README.md.
+aligned-bible:
+	@if [ -z "$${EDITION:-}" ]; then echo "EDITION is required, e.g. make aligned-bible EDITION=cmn_cu1" >&2; exit 1; fi
+	$(LOAD_ENV)
+	$(PY) pipeline/scripts/tools/make_aligned_bible.py --edition "$(EDITION)" $(if $(filter 1,$(NO_REALIGN)),--no-realign) $(if $(filter 1,$(OFFLINE)),--offline)
 
 # --- out/ cleanup (opt-in, per-language or --all) ---
 

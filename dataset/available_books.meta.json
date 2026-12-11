@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T11:24:52Z",
+ "generated_at": "2026-12-11T11:39:19Z",
  "generator": "pipeline/scripts/tools/update_available_books.py",
  "meaning": "books aligned and published on Hugging Face (bcv-commons), not upstream availability",
  "manifests": {
@@ -22,6 +22,16 @@
  "counts": {
   "languages": 1808,
   "editions": 2385
+ },
+ "language_families": {
+  "source": "https://raw.githubusercontent.com/glottolog/glottolog-cldf/072ca0d0410039fb8b779be8fc165bac575d2cda/cldf/languages.csv",
+  "glottolog_commit": "072ca0d0410039fb8b779be8fc165bac575d2cda",
+  "license": "CC-BY-4.0",
+  "sha256": "1a50a393bc81568b656f9522be18aa4f80f38e94309ba6c863d583234adfbb89",
+  "unmatched": [
+   "lng",
+   "osd"
+  ]
  },
  "name_fallback": {
   "mgw": "Matumbi (helloao)",

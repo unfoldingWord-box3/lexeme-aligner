@@ -84,6 +84,42 @@ lexeme-aligner align-text --text my-draft/ --edition xyz_draft --iso xyz --out ~
 The text can be plain text (`RUT 1:1 ...` per line), USFM, USJ or the eBible corpus layout. Nothing is uploaded. The
 output is in the part-alignments format. Guide: [docs/align-your-own-text.md](docs/align-your-own-text.md).
 
+## Which Bibles are aligned, and a local copy of one
+
+Both commands below need a clone with the venv set up (see [Run the whole pipeline](#run-the-whole-pipeline)).
+
+### The list of aligned Bibles: `dataset/available_books.xlsx`
+
+A spreadsheet of every edition that is aligned and published, by language: its books, Testament coverage, text
+provider and language family. The same list is in `dataset/available_books.json` and `.csv`. To bring it up to date
+with what is on Hugging Face:
+
+```bash
+.venv/bin/pip install openpyxl     # once: needed for the spreadsheet only
+make available-books               # reads the live manifests, prints what changed, rewrites the files
+make available-books DRY_RUN=1     # prints what would change, writes nothing
+```
+
+Run it again after each publish. What each file holds and where each column comes from:
+[dataset/README.md](dataset/README.md).
+
+### A Bible with its alignments, as USJ
+
+To download one edition and get its text with the alignments inside it, one USJ file per book: every word is a `w`
+node and every aligned run of words is wrapped in `zaln-s` / `zaln-e` milestones naming the Greek or Hebrew word
+(the shape of Door43-style aligned USFM):
+
+```bash
+lexeme-aligner fetch-inputs --iso cmn        # once per language: the source-language data the alignments refer to
+make aligned-bible EDITION=cmn_cu1           # writes bibles/cmn_cu1/usj-aligned/<NN>-<BOOK>.json
+```
+
+Edition ids are in the `Edition` column of the spreadsheet. If a chapter's text has changed since it was aligned,
+that chapter is aligned again on your machine (a few minutes). `NO_REALIGN=1` skips this and leaves those chapters
+unaligned. For now this works only for editions whose provider is `bible.helloao.org`, and it reads the frozen
+`compact-alignments`, so an edition published only in `part-alignments` is not available this way yet.
+Details: [bibles/README.md](bibles/README.md).
+
 ## Documentation
 
 | Page | For |
@@ -94,6 +130,8 @@ output is in the part-alignments format. Guide: [docs/align-your-own-text.md](do
 | [docs/split-format.md](docs/split-format.md) | the file format for a translation's words divided into parts (`bcv-split/0.1`) |
 | [docs/benchmark.md](docs/benchmark.md) | scoring the lexicon against alignments made by people |
 | [docs/data-structures.md](docs/data-structures.md), [docs/compact-alignments.md](docs/compact-alignments.md) | reference: record formats of the grammar facts, the full alignments and the frozen compact format |
+| [dataset/README.md](dataset/README.md) | the list of aligned Bibles: files, columns, how to rebuild |
+| [bibles/README.md](bibles/README.md) | a downloaded Bible with its alignments as USJ: folder layout, how it is made |
 | [docs/history/](docs/history/) | earlier plans and measurement logs, kept as they were written |
 | [config/PROVENANCE.txt](config/PROVENANCE.txt) | every outside input: source, version, licence |
 

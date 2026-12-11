@@ -12,13 +12,15 @@ WHAT "AVAILABLE" MEANS HERE: aligned and published on Hugging Face, not "exists 
   * language, testament: `bcv-commons/lexeme-alignments` manifest. A language with no name there falls back to the pinned helloAO list
                        (`config/dbt_catalog/helloao-translations.json`), then the eBible list (`config/ebible/translations.csv`).
 Books are written in canonical order (`lexeme_aligner.refs.BOOK_NUMBERS`).
+Language family (spreadsheet only): Glottolog's top-level family for the ISO code, from the same pinned Glottolog commit
+`grambank_fetch.py` uses (CC-BY-4.0), cached in its git-ignored `pipeline/vendor/grambank/`. An isolate shows "(isolate)".
 
 OUTPUTS (same shape as before, so existing readers keep working):
   dataset/available_books.json       {iso: {language, testament, editions: {edition: [BOOK, ...]}}}
   dataset/available_books.csv        iso,language,edition,testament,n_books,books   (one row per edition; a language with none gets one empty row)
   dataset/available_books.meta.json  when and from what: each manifest's URL or path + sha256, and which languages took a fallback name.
-  dataset/available_books.xlsx       the same for people: Summary (formulas), Languages, Editions (with provider and OT/NT book counts),
-                                     Notes. Styled like checking-tool-wrapper's spreadsheets/training-data.xlsx. Needs `openpyxl`; without it
+  dataset/available_books.xlsx       the same for people: Summary (formulas), Languages (with language family), Editions (with
+                                     provider and OT/NT book counts), Notes. Styled like checking-tool-wrapper's spreadsheets/training-data.xlsx. Needs `openpyxl`; without it
                                      the spreadsheet is skipped with a warning and everything else is still written. `--no-xlsx` skips it.
 """
 from __future__ import annotations
@@ -74,6 +76,37 @@ def fallback_names() -> dict[str, tuple[str, str]]:
 
 def order(books) -> list[str]:
     return sorted(set(books), key=lambda b: (BOOK_NUMBERS.get(b, 999), b))
+
+
+def language_families() -> tuple[dict[str, str], dict]:
+    """ISO 639-3 -> Glottolog top-level family name. Fetched once into grambank_fetch's cache; empty (with a warning) if unreachable."""
+    from lexeme_aligner.grambank_fetch import GLOTTOLOG_COMMIT, _fetch
+    url = f"https://raw.githubusercontent.com/glottolog/glottolog-cldf/{GLOTTOLOG_COMMIT}/cldf/languages.csv"
+    info = {"source": url, "glottolog_commit": GLOTTOLOG_COMMIT, "license": "CC-BY-4.0"}
+    try:
+        path = _fetch(url, REPO / "pipeline/vendor/grambank/glottolog_languages.csv")
+    except Exception as e:  # noqa: BLE001 - the family column is a nice-to-have, never a reason to fail the run
+        print(f"WARNING Glottolog not reachable ({e}): language family column left empty")
+        return {}, {**info, "error": str(e)}
+    raw = path.read_bytes()
+    info["sha256"] = hashlib.sha256(raw).hexdigest()
+    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8"))))
+    names = {r["ID"]: r["Name"] for r in rows}
+    # Glottolog files some ISO codes under a dialect (bos/hrv/srp, nob, twi) or a family (zza) row: take any level, a language row first.
+    rank = {"language": 0, "dialect": 1, "family": 2}
+    fam: dict[str, tuple[int, str]] = {}
+    for r in rows:
+        iso = (r.get("ISO639P3code") or "").strip()
+        lvl = rank.get(r.get("Level"), 3)
+        if not iso or (iso in fam and fam[iso][0] <= lvl):
+            continue
+        if r.get("Family_ID"):
+            fam[iso] = (lvl, names.get(r["Family_ID"], r["Family_ID"]))
+        elif (r.get("Is_Isolate") or "").lower() == "true":
+            fam[iso] = (lvl, "(isolate)")
+        elif r.get("Level") == "family":
+            fam[iso] = (lvl, r["Name"])  # the code names a top-level family itself
+    return {k: v for k, (_, v) in fam.items()}, info
 
 
 def build(compact: dict, part: dict, lex: dict):
@@ -145,7 +178,8 @@ def coverage(books) -> tuple[int, int, str]:
     return ot, nt, "+".join(t for t, n in (("NT", nt), ("OT", ot)) if n) or ""
 
 
-def write_xlsx(path: Path, out: dict, details: list[dict], notes: dict, manifests: dict, generated_at: str) -> None:
+def write_xlsx(path: Path, out: dict, details: list[dict], notes: dict, manifests: dict, generated_at: str,
+               families: dict[str, str]) -> None:
     """Style follows checking-tool-wrapper/spreadsheets/training-data.xlsx: Cambria title and headers in Ocean blue, italic grey
     subtitle, header row 4, panes frozen at B5 with a filter, light fills marking a category, a bold totals row, a Notes sheet."""
     from openpyxl import Workbook
@@ -196,20 +230,20 @@ def write_xlsx(path: Path, out: dict, details: list[dict], notes: dict, manifest
     # Languages
     langs = sheet(wb, "Languages", "Languages",
                   "One row per language (ISO 639-3). Blue rows have both Testaments, orange rows the OT only, white rows the NT only.",
-                  ["Language", "Code", "Testament", "Editions", "Distinct books", "OT books", "NT books", "Edition ids"],
-                  [30, 9, 11, 10, 10, 9, 9, 60])
+                  ["Language", "Code", "Language family", "Testament", "Editions", "Distinct books", "OT books", "NT books",
+                   "Edition ids"], [30, 9, 24, 11, 10, 10, 9, 9, 60])
     ed_last = 4 + len(details)
     r = 5
     for iso, v in out.items():
         allb = sorted({b for bs in v["editions"].values() for b in bs}, key=lambda b: BOOK_NUMBERS.get(b, 999))
         ot, nt, _ = coverage(allb)
         t = v.get("testament") or ""
-        put(langs, r, [v.get("language") or "", iso, t, f"=COUNTIF(Editions!$B$5:$B${ed_last},B{r})", len(allb), ot, nt,
-                       ", ".join(v["editions"])], FILLS.get(t), numeric=(4, 5, 6, 7))
+        put(langs, r, [v.get("language") or "", iso, families.get(iso, ""), t, f"=COUNTIF(Editions!$B$5:$B${ed_last},B{r})",
+                       len(allb), ot, nt, ", ".join(v["editions"])], FILLS.get(t), numeric=(5, 6, 7, 8))
         r += 1
     lang_last = r - 1
-    put(langs, r + 1, ["All", f"=COUNTA(B5:B{lang_last})", None, f"=SUM(D5:D{lang_last})"], numeric=(2, 4), font=total_f)
-    finish(langs, 8, lang_last)
+    put(langs, r + 1, ["All", f"=COUNTA(B5:B{lang_last})", None, None, f"=SUM(E5:E{lang_last})"], numeric=(2, 5), font=total_f)
+    finish(langs, 9, lang_last)
 
     # Editions
     eds = sheet(wb, "Editions", "Editions",
@@ -225,7 +259,7 @@ def write_xlsx(path: Path, out: dict, details: list[dict], notes: dict, manifest
     finish(eds, 10, ed_last)
 
     # Summary: by testament, then by provider. Every number is a formula.
-    L, E = f"Languages!$C$5:$C${lang_last}", f"Editions!$D$5:$D${ed_last}"
+    L, E = f"Languages!$D$5:$D${lang_last}", f"Editions!$D$5:$D${ed_last}"
     tests = ["NT+OT", "NT", "OT"]
     for i, t in enumerate(tests):
         rr = 5 + i
@@ -265,6 +299,10 @@ def write_xlsx(path: Path, out: dict, details: list[dict], notes: dict, manifest
         "Language names filled from other lists (the manifest has none): "
         + (", ".join(f"{k} = {v}" for k, v in notes["name_fallback"].items()) or "none")
         + (". Still without a name: " + ", ".join(notes["no_name"]) if notes["no_name"] else ""),
+        "Language family: Glottolog's top-level family for the language's ISO 639-3 code (glottolog-cldf commit "
+        + notes["families"].get("glottolog_commit", "?") + ", CC-BY-4.0). \"(isolate)\" means Glottolog classes it as an isolate. "
+        "Empty means Glottolog has no language with that code (often an ISO macrolanguage code such as zho or msa): "
+        + (", ".join(notes["families"].get("unmatched", [])) or "none") + ".",
         "Built by pipeline/scripts/tools/update_available_books.py in lexeme-aligner. Do not edit by hand: rerun the script, "
         "which rewrites this file with available_books.json, .csv and .meta.json.",
     ]
@@ -287,6 +325,9 @@ def main(argv=None) -> int:
 
     loaded = {r: load_manifest(r, a.local) for r in MANIFESTS}
     out, rows, details, notes = build(*(loaded[r][0] for r in MANIFESTS))
+    families, fam_info = language_families()
+    fam_info["unmatched"] = sorted(i for i in out if i not in families) if families else []
+    notes["families"] = fam_info
 
     jpath = a.out / "available_books.json"
     old = json.loads(jpath.read_text()) if jpath.exists() else {}
@@ -304,6 +345,9 @@ def main(argv=None) -> int:
         print(f"  compact vs part book lists differ for {len(notes['book_disagreements'])} edition(s) (compact used):")
         for k, v in notes["book_disagreements"].items():
             print(f"    {k}: compact-only {v['compact_only']} part-only {v['part_only']}")
+    if families:
+        print(f"  language family: {len(out) - len(fam_info['unmatched'])}/{len(out)} languages matched in Glottolog; "
+              f"no match: {', '.join(fam_info['unmatched']) or 'none'}")
     if notes["unknown_books"]:
         print("  WARNING book codes not in refs.BOOK_NUMBERS:", notes["unknown_books"])
     print(f"changes vs {jpath.relative_to(REPO) if jpath.is_relative_to(REPO) else jpath}: {len(changes)}")
@@ -330,6 +374,7 @@ def main(argv=None) -> int:
         "meaning": "books aligned and published on Hugging Face (bcv-commons), not upstream availability",
         "manifests": {r: loaded[r][1] for r in MANIFESTS},
         "counts": {"languages": len(out), "editions": n_ed},
+        "language_families": notes["families"],
         **{k: notes[k] for k in ("name_fallback", "no_name", "part_only_editions", "book_disagreements")},
     }, ensure_ascii=False, indent=1)
     for name, text in tmp.items():  # write-then-rename, so a failed run never leaves a half-written file
@@ -345,7 +390,7 @@ def main(argv=None) -> int:
         else:
             x = a.out / "available_books.xlsx"
             xt = x.with_suffix(".tmp.xlsx")
-            write_xlsx(xt, out, details, notes, {r: loaded[r][1] for r in MANIFESTS}, generated_at)
+            write_xlsx(xt, out, details, notes, {r: loaded[r][1] for r in MANIFESTS}, generated_at, families)
             xt.replace(x)
             written.append(str(x))
     print("wrote", ", ".join(written))
