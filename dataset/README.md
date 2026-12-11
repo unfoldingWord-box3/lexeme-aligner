@@ -14,6 +14,8 @@ Don't edit these files by hand. They are rebuilt from the published manifests (s
 | `available_books.json` | `{iso: {language, testament, editions: {edition_id: [BOOK, ...]}}}`, books in Bible order (`GEN` … `REV`). |
 | `available_books.csv` | One row per edition: `iso, language, edition, testament, n_books, books` (books separated by spaces). |
 | `available_books.meta.json` | When the files were built, each manifest read (URL and sha256), language names filled in from other lists, and editions only `part-alignments` lists. |
+| `door43_langnames.json` | Door43's language list: the codes unfoldingWord's tools accept (`lc`), with native name (`ln`), English name (`ang`), direction (`ld`), region and gateway flag. Used for the language in `uW/remapped_aligned/*/manifest.yaml`. |
+| `iso-639-3.tab` | SIL's ISO 639-3 code table. Its `Part1` column gives the ISO 639-1 (two-letter) code where one exists (`hau` → `ha`). |
 
 ## Where the data comes from
 
@@ -25,6 +27,12 @@ Don't edit these files by hand. They are rebuilt from the published manifests (s
 - **Language family** (spreadsheet only): Glottolog's top-level family for the ISO code, from the Glottolog version
   `pipeline/lexeme_aligner/grambank_fetch.py` pins (CC-BY-4.0). "(isolate)" means Glottolog classes the language as an isolate.
   Codes Glottolog doesn't know are left empty and listed on the Notes sheet and in `available_books.meta.json`.
+
+- **Door43 language codes:** `door43_langnames.json`, downloaded 2026-12-11 from https://git.door43.org/api/v1/languages/langnames.json
+  (9,166 languages; sha256 `20d89919…74ea2`). `iso-639-3.tab`, downloaded 2026-12-11 from the ISO 639-3 registration authority,
+  https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab (7,928 codes, 184 with an ISO 639-1 code; sha256
+  `07ce5fed…f482ed`). A manifest's language is the ISO 639-1 code when there is one and Door43 lists it, else the ISO 639-3
+  code. Refresh both by downloading them again from those URLs.
 
 In `testament`, `NT+OT` means both Testaments. In the JSON, CSV and the spreadsheet's Languages sheet, it is the manifest's
 value for the whole language. On the spreadsheet's Editions sheet it is worked out from that edition's own books.

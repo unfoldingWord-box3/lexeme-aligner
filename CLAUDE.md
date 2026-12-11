@@ -34,7 +34,9 @@ lexeme-aligner status | eval ... | text-strip
 make help                                      # Makefile aliases: new-language ISO=.., update-language, publish ISO=.. [PUSH=1], publish-all ...
 pipeline/scripts/clean_install_test.sh --worktree   # end-to-end check of a fresh install + align-text on a public-domain sample
 make available-books [LOCAL=1] [DRY_RUN=1]     # which books are published per language/edition -> dataset/available_books.* (see dataset/README.md)
-make aligned-bible EDITION=cmn_cu1 [NO_REALIGN=1]   # download a published edition, build aligned USJ in bibles/<edition>/ (see bibles/README.md)
+make aligned-bible EDITION=cmn_cu1 [NO_REALIGN=1]   # download a published edition, build aligned USJ in bibles/<edition>/ (see bibles/README.md),
+                                               # then Door43 aligned USFM remapped to UGNT/UHB in uW/remapped_aligned/<edition>/
+python -m lexeme_aligner.uw_originals --spine DB --all   # how well MACULA words match UGNT/UHB words, per book
 ```
 Individual stages can still be run directly (e.g. `python -m lexeme_aligner.run_pilot --method eflomal ...`, `export_lex`, `eval.benchmark`).
 
@@ -70,4 +72,10 @@ Individual stages can still be run directly (e.g. `python -m lexeme_aligner.run_
 - **Benchmark-side fixes stay benchmark-side:** `greek_morph_strong.json` and `hebrew_lexeme_strong.json` adjust scoring only, never published fields.
 - The LLM-alignment experiment (`eval/llm_align`, `make llm-align`) is opt-in, never part of the chain, and spends money unless `PROVIDER=mock`
   or `--dry-run`.
+- **Door43 aligned USFM** (`plans/aligned-usj-to-verseobjects.md`): `make_aligned_bible.py` writes `manifest.yaml` and `LICENSE.md`
+  into `bibles/<edition>/`, and `usj_to_aligned_usfm.py` copies them next to the USFM. The source words come from unfoldingWord's
+  UGNT/UHB (downloaded to `bibles/original_languages/`, pinned in its `SOURCE.json`), matched to MACULA words by `uw_originals.py`. The
+  output is therefore CC BY-SA 4.0, and the text's own licence must allow derivatives. It is not an unfoldingWord publication:
+  never name unfoldingWord as its creator or publisher (trademark). Language codes follow Door43 (ISO 639-1 where one exists,
+  via `dataset/iso-639-3.tab` and `dataset/door43_langnames.json`).
 - A/B-test a span-extension flag on gold with `pipeline/scripts/tools/measure_flag.py` (it writes to a scratch folder and only reads live output).
