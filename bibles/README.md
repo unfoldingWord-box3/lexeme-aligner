@@ -26,7 +26,7 @@ The script is `pipeline/scripts/tools/make_aligned_bible.py`. The conversion its
 |---|---|
 | `complete.json`, `books.json` | The edition's text, from `bible.helloao.org/api/<id>/` |
 | `compact-alignments/` | Its published alignments from Hugging Face `bcv-commons/compact-alignments{,-meta,-extra}`, plus the parts of the shared `_index/` they are read with |
-| `realign/` | Only when some chapters' text changed since publishing: the text as USJ and a local `lexeme-aligner align-text` run used to fill those chapters |
+| `realign/` | Only when some chapters' text changed since publishing: the text as USJ and the log of the local `lexeme-aligner align-text` run used to fill those chapters. The run itself is in `pipeline/work/aligned-bible/<edition>/run` (git-ignored), because align-text writes nowhere else in the checkout |
 | `usj-aligned/<NN>-<BOOK>.json` | **The result**: one aligned USJ file per book |
 | `usj-aligned/_report.json` | Per book: verses and words aligned, chapters filled from the re-alignment, chapters left unaligned, problems |
 | `make_aligned_bible.json` | The run record: when, every download's URL and sha256, the spine used, each step's command |

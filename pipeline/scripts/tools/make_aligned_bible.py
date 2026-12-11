@@ -5,11 +5,14 @@
     python pipeline/scripts/tools/make_aligned_bible.py --edition cmn_cu1 --offline        # use what is already in bibles/<edition>/
 
 Writes into `bibles/<edition>/` (or --out):
-  complete.json, books.json        the edition's text from bible.helloao.org (helloAO editions only, for now)
+  complete.json, books.json        the edition's text from bible.helloao.org (helloAO editions, and eBible.org editions helloAO
+                                   also hosts, matched by eBible id; --text-id picks one by hand)
   compact-alignments/              the published alignments from Hugging Face bcv-commons/compact-alignments{,-meta,-extra}
                                    (<BOOK>_<fp>.json, meta/, extra/, _fingerprints.txt) and the parts of the shared _index/ they are
                                    read with (<BOOK>_lexemes/_keys/_fn/_fn_keys.json, _source.json, the edition's verse map)
-  realign/                         only when step 4 runs: realign/text-usj (the text as USJ) and realign/run (an align-text run)
+  realign/                         only when step 4 runs: realign/text-usj (the text as USJ) and align-text.log. The align-text run
+                                   itself goes to pipeline/work/aligned-bible/<edition>/run (align-text writes nowhere else in the
+                                   checkout); with an --out outside the checkout it is realign/run
   usj-aligned/                     the result: one aligned USJ per book + _report.json (compact_to_aligned_usj.py)
   make_aligned_bible.json          the run record: when, every download's URL and sha256, the steps and their commands
 
@@ -50,12 +53,28 @@ CONVERTER = REPO / "pipeline/scripts/tools/compact_to_aligned_usj.py"
 INDEX_KINDS = ("lexemes", "keys", "fn", "fn_keys")
 
 
-def get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    if os.environ.get("HF_TOKEN") and url.startswith(HF):
-        req.add_header("Authorization", f"Bearer {os.environ['HF_TOKEN']}")
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return r.read()
+def get(url: str, retries: int = 5, timeout: int = 60) -> bytes:
+    """GET with retries: a stalled connection times out after `timeout` s and is tried again (1, 2, 4, 8 s apart).
+    A 4xx other than 429 is final (a missing file stays missing)."""
+    import time
+    err: Exception | None = None
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        if os.environ.get("HF_TOKEN") and url.startswith(HF):
+            req.add_header("Authorization", f"Bearer {os.environ['HF_TOKEN']}")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 and e.code != 429:
+                raise
+            err = e
+        except (urllib.error.URLError, OSError) as e:  # incl. timeouts and resets
+            err = e
+        if attempt < retries - 1:
+            print(f"  retry {attempt + 1}/{retries - 1} after {err}: {url}", flush=True)
+            time.sleep(2 ** attempt)
+    raise SystemExit(f"download failed after {retries} tries ({err}): {url}")
 
 
 def save(url: str, dest: Path, optional: bool = False) -> dict | None:
@@ -111,6 +130,20 @@ def find_edition(edition: str, iso: str | None) -> tuple[str, dict, dict]:
     return i, ed, {"url": f"{HF}/compact-alignments/resolve/main/manifest.json", "sha256": hashlib.sha256(raw).hexdigest()}
 
 
+def helloao_copy(src: dict) -> str | None:
+    """helloAO id of the same eBible text: the edition's eBible id (from its licence URL) = the one helloAO's website field names."""
+    import re
+    m = re.search(r"ebible\.org/(?:Scriptures/details\.php\?id=)?([\w-]+)", src.get("license_url") or "")
+    if not m:
+        return None
+    eid = m.group(1)
+    for t in json.loads((REPO / "config/dbt_catalog/helloao-translations.json").read_text())["translations"]:
+        w = re.search(r"ebible\.org/(?:Scriptures/details\.php\?id=)?([\w-]+)", t.get("website") or "")
+        if w and w.group(1) == eid:
+            return t["id"]
+    return None
+
+
 def default_spine(data: Path | None) -> Path:
     from lexeme_aligner import config
     for p in ([data / "lexeme-spine-macula.db"] if data else []) + [Path(config.WORD_SPINE_DB),
@@ -128,6 +161,7 @@ def main(argv=None) -> int:
     ap.add_argument("--data", type=Path, default=Path(os.environ["ALIGNER_DATA"]) if os.environ.get("ALIGNER_DATA")
                     else (Path.home() / ".local/share/lexeme-aligner"), help="fetch-inputs folder (spine, priors) for align-text")
     ap.add_argument("--spine", type=Path, help="word spine db (default: from --data, else this checkout's)")
+    ap.add_argument("--text-id", help="helloAO id to take the text from (default: the edition's own, or helloAO's copy of an eBible text)")
     ap.add_argument("--no-realign", action="store_true", help="leave chapters whose text changed unaligned (no align-text run)")
     ap.add_argument("--offline", action="store_true", help="download nothing: use the files already in the output folder")
     ap.add_argument("--workers", type=int, default=8, help="parallel downloads (default 8)")
@@ -155,9 +189,19 @@ def main(argv=None) -> int:
         text_id = (src.get("edition") if isinstance(src, dict) else None) or a.edition
         verse_map = ed["verse_map"]
         print(f"[1] {iso}/{a.edition}: {len(ed.get('books', []))} books, verse map {verse_map}, text from {provider}")
-        if provider != "bible.helloao.org":
-            raise SystemExit(f"{a.edition}'s text comes from {provider!r}. Only bible.helloao.org editions are supported so far: "
-                             "compact_to_aligned_usj.py reads a helloAO complete.json.")
+        if a.text_id:
+            text_id = a.text_id
+            print(f"[1] text: helloAO {text_id} (--text-id)")
+        elif provider != "bible.helloao.org":
+            # an eBible text is often also on helloAO; the converter checks every chapter against the alignment's text fingerprint,
+            # so a copy that differs is re-aligned or left unaligned, never misaligned
+            hid = helloao_copy(src if isinstance(src, dict) else {})
+            if not hid:
+                raise SystemExit(f"{a.edition}'s text comes from {provider!r} and no helloAO copy of it was found. Only text on "
+                                 "bible.helloao.org is supported so far (compact_to_aligned_usj.py reads a helloAO complete.json); "
+                                 "pass --text-id <helloAO id> if you know one.")
+            text_id = hid
+            print(f"[1] text: {provider} edition, using helloAO's copy {text_id}")
         record["downloads"]["compact-alignments/manifest.json"] = man
         rel = f"{iso[0]}/{iso}/{a.edition}"
         dl = record["downloads"]
@@ -228,13 +272,20 @@ def main(argv=None) -> int:
             helloao_source.to_usj(comp, usj, None, helloao_source.load_inline_notes(text_id))
         finally:
             os.chdir(cwd)
-        rdir = out / "realign/run"
+        # align-text writes only outside the checkout or under pipeline/work (its write guard): keep the run there when `out` is inside
+        rdir = (REPO / "pipeline/work/aligned-bible" / a.edition / "run") if out.is_relative_to(REPO) else out / "realign/run"
         realign = [python_for_chain(), "-m", "lexeme_aligner", "align-text", "--usj", str(usj), "--edition", a.edition, "--iso", iso,
-                   "--out", str(rdir)] + (["--data", str(a.data)] if a.data and a.data.exists() else []) + (["--force"] if rdir.exists() else [])
+                   "--out", str(rdir), "--data", str(a.data)] + (["--force"] if rdir.exists() else [])
+        # align-text needs the language's grammar facts and pooled renderings in the data folder; fetch-inputs skips what is there
+        fetch = [python_for_chain(), "-m", "lexeme_aligner", "fetch-inputs", "--iso", iso, "--data", str(a.data)]
+        print(f"[4] fetching the inputs align-text needs for {iso} (skips files already present)…", flush=True)
+        run(fetch, log=out / "realign/fetch-inputs.log")
+        record["steps"].append({"step": "fetch-inputs", "cmd": shlex.join(fetch), "log": "realign/fetch-inputs.log"})
         print("[4] re-aligning the whole text with align-text (several minutes)…", flush=True)
         run(realign, log=out / "realign/align-text.log")
         tag = f"realigned-{started[:10]}"
         run(conv + ["--fill", str(rdir / "compact"), "--fill-tag", tag])
+        record["realign_run"] = str(rdir)
         record["steps"] += [{"step": "realign", "cmd": shlex.join(realign), "log": "realign/align-text.log"},
                             {"step": "aligned usj, filled", "cmd": shlex.join(conv + ["--fill", str(rdir / "compact"), "--fill-tag", tag])}]
         rep = json.loads((out / "usj-aligned/_report.json").read_text())
