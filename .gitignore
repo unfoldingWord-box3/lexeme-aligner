@@ -155,3 +155,4 @@ pipeline/generated-splits/
 # was learned from grammars is used by the method and never republished - an out-of-band asset like the spines, never committed
 config/family-internal/
 pipeline/vendor/hebrew-nt-pieces-model/
+/bibles/original_languages/_download/

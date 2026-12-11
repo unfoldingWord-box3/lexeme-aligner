@@ -45,9 +45,9 @@ Reference examples: `usfm-js/__tests__/resources/*.aligned.{usfm,json}` (e.g. `a
 | Topic | Our USJ | Door43 / usfm-js examples | Decision needed |
 |---|---|---|---|
 | Structure | flat `zaln-s` … `zaln-e` | nested `children` | Rebuild a tree. Mechanical, but must handle multi-source runs and an unbalanced run (report it, never guess) |
-| Strong's | `G2316`, `H430` | `G25320` (Greek: 4 digits + 0), Hebrew `H0430`, with prefixes like `b:` | Match Door43 padding? Derive from `x-lexeme`, which is the anchor. The repo rule: bare Strong's is a bridge, not the key |
-| Morph | none in the USJ | `Gr,CC,,,,,,,,` (unfoldingWord UGNT/UHB code) | MACULA's `morph` is in the spine, but in a different code system. Leave empty, or map it (separate task)? |
-| Our extra attributes | `x-lexeme`, `x-gloss`, `x-key`, `x-method` | not used by tools | usfm-js keeps unknown attributes, so keep them (proposal) |
+| Strong's | `G2316`, `H430` | `G25320` (Greek: 4 digits + 0), Hebrew `H0430`, with prefixes like `b:` | **Decided 2026-12-11: Door43 form, taken from the matching UGNT/UHB word** (step 2b) |
+| Morph | none in the USJ | `Gr,CC,,,,,,,,`, `Gr,V,PPM,NMS,` (unfoldingWord UGNT/UHB codes) | **Decided 2026-12-11: take `x-morph` from the matching UGNT/UHB word** (step 2b) |
+| Our extra attributes | `x-lexeme`, `x-gloss`, `x-key`, `x-method`, `x-alignment` | not used by tools | **Decided 2026-12-11: keep them.** usfm-js passes unknown attributes through |
 | Spaces | Chinese has none; tokens are adjacent | `text` nodes with `" "` | Emit text nodes only where the source text has them. Never invent spaces for spaceless scripts |
 | Headings, paragraphs | `para` nodes (`s1`, `p`) | `paragraph`/section objects, or `headers` | Follow what usfm-js produces for the same USFM |
 | Unaligned chapters | plain text | plain words | Pass through as words or text and count them in a report |
@@ -69,9 +69,30 @@ Fall back to B only if step 2 shows `usfmtc` loses information.
 
 ## Steps
 
-1. **Settle the decisions** in the table above with the user (Strong's padding, morph, extra attributes).
+1. ~~**Settle the decisions**~~ Done 2026-12-11 (see the table): source words remapped to UGNT/UHB (giving Door43 Strong's
+   and morph), extra attributes kept.
 2. **Spike on one book (`56-TIT.json`).** USJ → USFM with `usfmtc`. Check that every `zaln-s` attribute and every token
    survives and that start and end markers balance. Then `usfm.toJSON()`, and compare with `acts_1_4.aligned.json` by eye.
+   Needs `npm i` in `usfm-js` first (its `node_modules` is not installed). Independent of 2b.
+2b. **Remap the source words to UGNT and UHB** (decided 2026-12-11, replaces mapping MACULA morphology ourselves). Each alignment's
+   Greek or Hebrew side becomes the matching word of unfoldingWord's own originals, so `strong`, `lemma`, `x-morph`, `content`,
+   `occurrence` and `occurrences` come straight from them, as in every Door43 alignment. The originals are downloaded to
+   `bibles/original_languages/` (UGNT v0.34, UHB v3.0.0, CC BY-SA 4.0, pinned in its `SOURCE.json`). Proposed module:
+   `pipeline/lexeme_aligner/uw_originals.py`: MACULA word id (`x-key`) → UGNT/UHB word (+ for Hebrew, which part of it).
+   Measured 2026-12-11 (spine vs v0.34/v3.0.0, same verse numbering in all three books checked):
+   - **Greek:** TIT 658 MACULA words vs 659 UGNT, JHN 15,643 vs 15,626. 99.2% (TIT) and 98.7% (JHN) of MACULA words find
+     their Strong's number in the same UGNT verse, and 799 of 879 JHN verses have the same word count. The texts differ
+     (Nestle 1904 vs UGNT), so match per verse as a sequence alignment on (Strong's number, lemma, surface), not by position.
+   - **Hebrew:** RUT 2,026 MACULA words vs 1,294 UHB words: MACULA splits prefixes and suffixes into their own words
+     (בְּ + רֵאשִׁ֖ית), while UHB keeps one word with joined parts (`בְּ⁠רֵאשִׁ֖ית`, `strong="b:H7225"`, `x-morph="He,R:Ncfsa"`,
+     parts separated by U+2060 in the text, `:` in strong and morph). So match MACULA words to UHB word **parts**. Several
+     MACULA words can then point to one UHB word, and the milestone is the whole UHB word, as Door43 aligns it.
+   - Rules to settle in the spike: a link to only the prefix of a UHB word; two MACULA links landing on one UHB word
+     (merge into one milestone); MACULA words with no UHB match (keep the MACULA attributes and mark `x-uw="unmatched"`,
+     never guess); `occurrence`/`occurrences` counted on UHB/UGNT surfaces within the verse, as Door43 does.
+   - Report per book: words matched exactly, matched by Strong's only, unmatched. Set the acceptable rate with the user.
+   - **Licence:** UGNT and UHB are CC BY-SA 4.0, so verseObjects that carry their lemma, morph and text are ShareAlike
+     (our alignments are CC BY 4.0). Fine for local use. Publishing them would need a CC BY-SA licence and attribution.
 3. **Write the converter**, proposed `pipeline/scripts/tools/usj_to_verseobjects.py` (with a small Node helper for the
    usfm-js call): input folder of aligned USJ, output `<out>/<BOOK>.json` (verseObjects) and `<out>/<BOOK>.usfm`, plus
    `_report.json` (verses, milestones, unaligned chapters, anything skipped).
@@ -89,6 +110,5 @@ Fall back to B only if step 2 shows `usfmtc` loses information.
 ## Out of scope
 
 - Publishing verseObjects to Hugging Face (a separate, deliberate step through `publish_safe.py`, if wanted).
-- Mapping MACULA morphology to unfoldingWord morph codes, unless step 1 decides it's needed.
 - Other languages. `cmn_cu1` is the only aligned USJ that exists today. Any other helloAO edition can now be made with
   `make aligned-bible EDITION=<id>` (`pipeline/scripts/tools/make_aligned_bible.py`, added 2026-12-11).
