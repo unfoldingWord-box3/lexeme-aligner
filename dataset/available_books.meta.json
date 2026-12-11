@@ -1,0 +1,53 @@
+{
+ "generated_at": "2026-12-11T11:24:52Z",
+ "generator": "pipeline/scripts/tools/update_available_books.py",
+ "meaning": "books aligned and published on Hugging Face (bcv-commons), not upstream availability",
+ "manifests": {
+  "compact-alignments": {
+   "source": "https://huggingface.co/datasets/bcv-commons/compact-alignments/resolve/main/manifest.json",
+   "sha256": "5c8003e593921e944ddb92cd2a97f718c5ff7af1140c5182a7a885d33a122f8c",
+   "bytes": 2662210
+  },
+  "part-alignments": {
+   "source": "https://huggingface.co/datasets/bcv-commons/part-alignments/resolve/main/manifest.json",
+   "sha256": "cd9c5202372020017c2077b1f710e7667e4ee425d8e1e3a9e5a26be0259c9a83",
+   "bytes": 4429459
+  },
+  "lexeme-alignments": {
+   "source": "https://huggingface.co/datasets/bcv-commons/lexeme-alignments/resolve/main/manifest.json",
+   "sha256": "10291e5c849975be884a97f9d456114137737db94fd60af4be6ab458c6dd10a3",
+   "bytes": 1587650
+  }
+ },
+ "counts": {
+  "languages": 1808,
+  "editions": 2385
+ },
+ "name_fallback": {
+  "mgw": "Matumbi (helloao)",
+  "nkn": "Nkangala (helloao)",
+  "rup": "Aromanian (helloao)"
+ },
+ "no_name": [],
+ "part_only_editions": [
+  "cmn/CMNUN1",
+  "cmn/CMNUNV",
+  "deu/DEUD71",
+  "fin/FIN38CB",
+  "grc/grc_bre",
+  "grc/grc_bre+llm+jev-v4",
+  "heb/heb_mod+llm+jev-v4",
+  "heb/heb_scg+llm+jev-v4",
+  "ikk/ikkpkf",
+  "lug/lug-hm_bib",
+  "lug/lug_bib+parts",
+  "nch/nch_nch",
+  "rei/rei_RPT",
+  "spa/SPABDA",
+  "swh/swh-hm_ulb",
+  "swh/swh_ulb+parts",
+  "vaa/vaa_WVE",
+  "zin/zin-hm_wbt"
+ ],
+ "book_disagreements": {}
+}

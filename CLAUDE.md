@@ -33,6 +33,7 @@ lexeme-aligner fetch-inputs --iso xyz ; lexeme-aligner align-text --text DIR --e
 lexeme-aligner status | eval ... | text-strip
 make help                                      # Makefile aliases: new-language ISO=.., update-language, publish ISO=.. [PUSH=1], publish-all ...
 pipeline/scripts/clean_install_test.sh --worktree   # end-to-end check of a fresh install + align-text on a public-domain sample
+make available-books [LOCAL=1] [DRY_RUN=1]     # which books are published per language/edition -> dataset/available_books.* (see dataset/README.md)
 ```
 Individual stages can still be run directly (e.g. `python -m lexeme_aligner.run_pilot --method eflomal ...`, `export_lex`, `eval.benchmark`).
 

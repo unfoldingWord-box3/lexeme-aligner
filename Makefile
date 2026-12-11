@@ -36,6 +36,7 @@
 #   make new-catalog-dbt              # DBT-inclusive follow-up sweep
 #   make status
 #   make text-strip-report            # bracket/paren clues -> config/text_strip_report.md (see it + config/text_strip_rules.json)
+#   make available-books [LOCAL=1] [DRY_RUN=1]   # published books per language/edition -> dataset/available_books.{json,csv,xlsx}
 #   make clean-out ISO=ceb            # catch-up cleanup for out/ jsonl that predates auto-clean-out
 #                                      # (or CLEAN_OUT_ALL=1 — multi-dataset-safety-checked, not blind rm)
 #   make publish ISO=ceb [PUSH=1]     # safe partial publish, dry run unless PUSH=1
@@ -54,11 +55,11 @@ PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 LOAD_ENV = if [ -f .env ]; then export $$(grep -v '^\#' .env | xargs); fi
 
 .PHONY: llm-align llm-score help new-language update-language new-edition update-edition update-batch update-all \
-        new-batch new-catalog new-catalog-dbt status text-strip-report clean-out publish \
+        new-batch new-catalog new-catalog-dbt status text-strip-report available-books clean-out publish \
         publish-span-profile publish-senses-ubs publish-all _require-iso _require-spec
 
 help:
-	@sed -n '2,46p' Makefile
+	@sed -n '2,47p' Makefile
 
 _require-iso:
 	@if [ -z "$${ISO:-}" ]; then echo "ISO is required, e.g. make $(MAKECMDGOALS) ISO=ceb" >&2; exit 1; fi
@@ -131,6 +132,14 @@ status:
 # config/text_strip_report.md; pass MIN_PCT=0.05 etc. to override the inclusion threshold.
 text-strip-report:
 	$(PY) pipeline/scripts/text_strip_candidates.py $(if $(MIN_PCT),--min-pct $(MIN_PCT))
+
+# Which books of which editions are aligned AND published on HF, per language (not upstream availability).
+# Reads the live bcv-commons manifests (LOCAL=1: the publish/*/manifest.json copies, no network), prints the
+# changes, and rewrites dataset/available_books.{json,csv,meta.json,xlsx}. DRY_RUN=1 writes nothing.
+# The .xlsx needs openpyxl in $(PY); without it that one file is skipped with a warning. See dataset/README.md.
+available-books:
+	$(LOAD_ENV)
+	$(PY) pipeline/scripts/tools/update_available_books.py $(if $(filter 1,$(LOCAL)),--local) $(if $(filter 1,$(DRY_RUN)),--dry-run)
 
 # --- out/ cleanup (opt-in, per-language or --all) ---
 
