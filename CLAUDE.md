@@ -77,5 +77,7 @@ Individual stages can still be run directly (e.g. `python -m lexeme_aligner.run_
   UGNT/UHB (downloaded to `bibles/original_languages/`, pinned in its `SOURCE.json`), matched to MACULA words by `uw_originals.py`. The
   output is therefore CC BY-SA 4.0, and the text's own licence must allow derivatives. It is not an unfoldingWord publication:
   never name unfoldingWord as its creator or publisher (trademark). Language codes follow Door43 (ISO 639-1 where one exists,
-  via `dataset/iso-639-3.tab` and `dataset/door43_langnames.json`).
+  via `dataset/iso-639-3.tab` and `dataset/door43_langnames.json`). Fix a wrong Door43 entry (e.g. Burmese `my`, whose
+  native name Door43 stores in Zawgyi, not Unicode) in `dataset/door43_langname_overrides.json`, never in the downloaded
+  list. Each override keeps the old value in `was` and is skipped with a warning if Door43's entry changes.
 - A/B-test a span-extension flag on gold with `pipeline/scripts/tools/measure_flag.py` (it writes to a scratch folder and only reads live output).
