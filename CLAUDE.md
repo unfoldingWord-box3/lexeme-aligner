@@ -8,9 +8,11 @@ An **offline data producer**, not a service. It aligns Bible translations word b
 original and publishes the results as Hugging Face datasets under `bcv-commons/*` (main one: `lexeme-alignments`). The
 Python package is `lexeme_aligner`, but its source lives at `pipeline/lexeme_aligner/` (mapped in `pyproject.toml`), not at the repo root.
 
-Start-here docs: `advanced-docs/architecture.md` (developer map), `docs/architecture.md` (every external input: where it
-comes from, which step reads it), `config/PROVENANCE.txt` (pins and history of every vendored input), `advanced-docs/DATA.md` (schemas).
-`roadmap.md` is mostly history. Read its numbers as past state.
+Start-here docs: `docs/architecture.md` (the pipeline as it runs today: steps, inputs, outputs, publishing, measuring, where
+things are in the code), `docs/data-structures.md` (schemas), `docs/benchmark.md` (gold and scoring), `config/PROVENANCE.txt`
+(pins and history of every vendored input). `docs/history/` (old roadmap, pipeline-overview log with the numbered
+"protections" code comments cite, LLM experiment) is kept as written: read its numbers and paths as past state.
+Open improvement plans are in `plans/` (e.g. `plans/alignment-quality.md`).
 
 ## Setup and commands
 
@@ -19,7 +21,7 @@ pip install -e '.[ingest,publish]'    # extras: validate, llm, gold, typology, t
 python -m pytest tests/               # pytest; no config file. Some tests skip without node, pyarrow, usfmtc or local ingest caches
 python -m pytest tests/test_cli.py::test_batch_modes   # a single test
 ```
-On macOS the eflomal PyPI wheel fails on `-fopenmp`. The source-build recipe is in `advanced-docs/architecture.md`.
+On macOS the eflomal PyPI wheel fails on `-fopenmp`. `docs/align-your-own-text.md` covers the source build (`brew install libomp` first).
 The Makefile uses `.venv/bin/python` when it exists, otherwise `python3`, and loads `.env` (HF token, `BIBLE_API_KEY`).
 
 One front door, `lexeme-aligner` (= `python -m lexeme_aligner`, dispatcher in `cli.py`). Each subcommand passes its arguments
@@ -51,7 +53,7 @@ Individual stages can still be run directly (e.g. `python -m lexeme_aligner.run_
   gapfill → residual eflomal → final export → `aligned_mwe` → `senses_attested` → per-edition compact/part alignments. Steps 1–3 are `onboard.py`.
   Later steps are best-effort (warn and continue) except the final export. `batch` (not the chain) writes the `config/pipeline_decisions.json` ledger entry.
 - **Ensemble, additive union:** methods (eflomal, gloss, gapfill) are never merged away. Every published row carries `method` and
-  `base_text` provenance (`advanced-docs/publishing-principles.md`). `compact_align` + `config/contest_rule.json` decide single-best views.
+  `base_text` provenance (`docs/publishing-principles.md`). `compact_align` + `config/contest_rule.json` decide single-best views.
 - **Source parts (since 2026-11-23):** chain runs align on the word-parts spine (`PARTS_SPINE_DB`). `part-alignments` replaces
   `compact-alignments`, which is frozen and derived by folding (`parts_fold`, `pa_fold`). See `config.py` and recent git history.
 - **All paths** are in `pipeline/lexeme_aligner/config.py` and are env-overridable (`ALIGNER_*`). Output goes to `pipeline/work/` (transient,
